@@ -1,5 +1,5 @@
 import { getDB } from './db';
-import { defaultAiSettings } from '../services/qwen';
+import { defaultAiSettings, normalizeAiSettings } from '../services/qwen';
 import { DEFAULT_TARGET_COUNT } from '../domain/constants';
 import { clampAmountCents } from '../domain/money';
 import { isValidDateString, todayString } from '../domain/date';
@@ -151,16 +151,8 @@ export const repository = {
     const defaults: AppSettings = { selectedYear: yearNow, theme: 'light', seasonMode: false, ai: defaultAiSettings() };
     if (!row || !row.value) return defaults;
     const saved = (row.value && typeof row.value === 'object' ? row.value : {}) as Partial<AppSettings>;
-    const rawAi = (saved.ai && typeof saved.ai === 'object' ? saved.ai : {}) as Partial<AppSettings['ai']>;
     const themes: AppSettings['theme'][] = ['light', 'dark', 'system'];
-    const ai = {
-      ...defaults.ai,
-      apiKey: typeof rawAi.apiKey === 'string' ? rawAi.apiKey : defaults.ai.apiKey,
-      model: typeof rawAi.model === 'string' && rawAi.model.trim() ? rawAi.model.trim().slice(0, 80) : defaults.ai.model,
-      baseUrl: typeof rawAi.baseUrl === 'string' && rawAi.baseUrl.trim() ? rawAi.baseUrl.trim().slice(0, 300) : defaults.ai.baseUrl,
-      useProxy: typeof rawAi.useProxy === 'boolean' ? rawAi.useProxy : defaults.ai.useProxy,
-      autoRecognize: typeof rawAi.autoRecognize === 'boolean' ? rawAi.autoRecognize : defaults.ai.autoRecognize,
-    };
+    const ai = normalizeAiSettings(saved.ai);
     return {
       selectedYear: saved.selectedYear && saved.selectedYear >= 2000 && saved.selectedYear <= 2100 ? saved.selectedYear : yearNow,
       theme: typeof saved.theme === 'string' && themes.includes(saved.theme as AppSettings['theme']) ? saved.theme as AppSettings['theme'] : defaults.theme,

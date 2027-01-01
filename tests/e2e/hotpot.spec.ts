@@ -75,17 +75,36 @@ test.describe('锅记 HotpotLog 核心闭环 E2E', () => {
     await assertNoHorizontalOverflow(page);
   });
 
-  test('Qwen AI 识图（拦截模拟 API 响应）自动预填并保存', async ({ page }) => {
-    // 拦截同源代理，模拟通义千问返回真实结构 JSON
-    await page.route('**/api/qwen/chat/completions', async route => {
+  test('AI 识图（OpenRouter 直连，拦截模拟 API 响应）自动预填并保存', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByTestId('fab-add')).toBeVisible({ timeout: 15000 });
+
+    // 在「我的 → AI 识图设置」填入默认 OpenRouter 的测试 Key
+    await page.getByTestId('tab-profile').click();
+    await page.getByTestId('profile-ai-card').click();
+    await page.getByTestId('qwen-api-key-input').waitFor({ timeout: 8000 });
+    await expect(page.getByTestId('vision-provider-openrouter')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('qwen-api-key-input').fill('sk-or-e2e');
+    await page.getByTestId('qwen-settings-save').click();
+    await page.waitForTimeout(500);
+    await page.getByTestId('tab-dashboard').click();
+
+    // 拦截 OpenRouter 请求，模拟通义千问/视觉模型返回真实结构 JSON
+    let capturedModel: string | null = null;
+    let capturedAuth: string | null = null;
+    await page.route('https://openrouter.ai/api/v1/chat/completions', async route => {
       const body = route.request().postDataJSON();
-      expect(body.model).toBeTruthy();
+      capturedModel = body.model;
+      capturedAuth = route.request().headers()['authorization'] || null;
+      expect(body.max_tokens).toBe(2048);
+      expect(body.stream).toBe(false);
       expect(JSON.stringify(body.messages)).toContain('image_url');
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
           choices: [{
+            finish_reason: 'stop',
             message: {
               role: 'assistant',
               content: JSON.stringify({
@@ -100,11 +119,8 @@ test.describe('锅记 HotpotLog 核心闭环 E2E', () => {
       });
     });
 
-    await page.goto('/');
-    await expect(page.getByTestId('fab-add')).toBeVisible({ timeout: 15000 });
     await page.getByTestId('fab-add').click();
     await page.getByTestId('ai-gallery-input').setInputFiles({ name: 'hotpot.png', mimeType: 'image/png', buffer: makePngBuffer() });
-    // 若未自动触发则点击手动按钮
     await page.waitForTimeout(1200);
     const manualBtn = page.getByTestId('ai-recognize-btn');
     const alreadyFilled = await page.getByTestId('form-shop-input').inputValue().catch(() => '');
@@ -113,6 +129,8 @@ test.describe('锅记 HotpotLog 核心闭环 E2E', () => {
     }
     await expect(page.getByTestId('form-shop-input')).toHaveValue('AI识别的巴奴毛肚', { timeout: 15000 });
     await expect(page.getByTestId('form-amount-input')).toHaveValue(/398(\.00)?/, { timeout: 10000 });
+    expect(capturedModel).toBe('google/gemma-4-31b-it:free');
+    expect(capturedAuth).toBe('Bearer sk-or-e2e');
     await page.screenshot({ path: 'test-results/03-ai-prefilled-form.png', fullPage: true });
 
     await page.getByTestId('form-save-btn').click();

@@ -6,7 +6,7 @@ const rec: HotpotRecord = {
   id: 'r1', schemaVersion: 1, date: '2027-02-14', scene: 'home', shopName: '家里, "厨房"', broths: ['tomato'],
   spicyLevel: 1, ingredients: ['fat_beef'], amountCents: 12345, peopleCount: 2, rating: 5, note: '=SUM(A1:A2)', createdAt: 1, updatedAt: 2,
 };
-const settings: AppSettings = { selectedYear: 2027, theme: 'light', seasonMode: false, ai: { apiKey: 'sk-secret-key', model: 'qwen-vl-plus', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', useProxy: true, autoRecognize: true } };
+const settings: AppSettings = { selectedYear: 2027, theme: 'light', seasonMode: false, ai: { provider: 'qwen', apiKey: 'sk-secret-key', model: 'qwen3.6-plus', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', useProxy: false, autoRecognize: true } };
 
 describe('backup.ts 备份恢复与安全', () => {
   it('导出备份剔除 API Key 与示例数据', () => {

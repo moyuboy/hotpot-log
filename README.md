@@ -27,37 +27,27 @@
 
 ```bash
 pnpm install
-pnpm dev          # 开发模式：http://localhost:5173（已内置 /api/qwen 代理）
+pnpm dev          # 开发模式：http://localhost:5173
 ```
 
-## 🤖 配置通义千问 Qwen API Key（三种方式任选）
+## 🤖 配置 AI 识图（识图方案对齐 coffee-diary）
 
-应用调用的是阿里云百炼 DashScope 的 OpenAI 兼容接口（默认模型 `qwen-vl-plus`，也可选 `qwen-vl-max` / `qwen3-vl-plus`）。
+在页面底部「我的 → AI 识图助手」中打开「AI 识图设置」，选择服务商并填写对应 API Key，点「测试连接」确认可用后保存即可。**无需任何后端服务，GitHub Pages 静态页会由浏览器直接调用所选服务商接口**（Key 仅保存在本机浏览器 IndexedDB，不写入导出备份）。
 
-### 方式 A：在 App 界面里填写（最简单）
-1. 打开底部「我的」→ 顶部「AI 识图助手设置」卡片。
-2. 粘贴你的百炼 API Key（形如 `sk-xxxxxxxx`），点击「保存」。
-3. 保持「使用同源代理」开启（默认），这样浏览器请求 `/api/qwen/chat/completions` 由本地/服务器转发，**避免浏览器跨域（CORS）报错**；Key 仅保存在你本机 IndexedDB 中。
-4. 点击「测试连接」确认 Key 有效。
+| 服务商 | 默认接口地址 | 默认模型 | 说明 |
+| --- | --- | --- | --- |
+| **OpenRouter（默认）** | `https://openrouter.ai/api/v1` | `google/gemma-4-31b-it:free` | 免费视觉模型，Key 在 [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys) 获取；免费模型会轮换，不可用时可在设置里切换备用模型 `google/gemma-4-26b-a4b-it:free`、`nvidia/nemotron-3.5-super-vl:free` 或 `openrouter/free` |
+| **阿里云百炼 · 通义千问** | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen3.6-plus` | 旧模型 `qwen-vl-plus` 已下线，配置会**自动迁移**到 `qwen3.6-plus`；识图时自动携带 `enable_thinking: false`。Key 在百炼控制台获取；`sk-sp-` 开头的套餐 Key 需在「高级设置」填写订阅控制台显示的专属 OpenAI 兼容地址 |
+| OpenAI | `https://api.openai.com/v1` | `gpt-4.1-mini` | 使用 OpenAI Key |
+| 智谱 GLM | `https://open.bigmodel.cn/api/paas/v4` | `glm-4.6v-flash` | 官方接口可能限制浏览器 CORS 直连，失败时请改用 OpenRouter 或自建网关 |
+| 豆包 · 火山方舟 | `https://ark.cn-beijing.volces.com/api/v3` | （自填） | 模型名称填写视觉推理接入点 ID（`ep-…`） |
+| 本地网关 / 自定义 | `http://localhost:11434/v1` 或任意地址 | （自填） | 任意兼容 `/chat/completions` 的接口；仅本机 `localhost` / `127.0.0.1` 允许 `http://`，其他地址必须 `https://` |
 
-### 方式 B：服务端环境变量配置（不在浏览器存 Key）
-在项目根目录新建 `.env.local`（已加入 `.gitignore`，不会提交）：
+调用规范（与 coffee-diary 一致）：OpenAI 兼容 `chat/completions` 协议；`stream: false`、`max_tokens: 2048`、不强制 `response_format`、不带 `temperature`；请求头带 `Authorization: Bearer <Key>` 与 `Idempotency-Key`；75 秒超时；仅对 429/502/503/504 自动重试一次（500 不重试避免重复计费）；解析会严格处理 `finish_reason`（`length`/`content_filter`/`refusal`/`reasoning_content` 等）并给出中文可操作提示。
 
-```env
-DASHSCOPE_API_KEY=sk-你的百炼APIKey
-# 可选自定义默认模型与接口地址
-QWEN_MODEL=qwen-vl-plus
-QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-```
+> 隐私提示：点击识图后，压缩后的照片与当前服务商 Key 会直接发送给所选服务商；请先在相册中裁掉收货人、地址、手机号等隐私信息。Key 只存在本机，不会进入仓库、导出备份或同步文件。
 
-- 运行 `pnpm dev` 或 `pnpm start`（生产模式）时，`server.mjs` / Vite 插件会自动读取 `.env.local` 中的 `DASHSCOPE_API_KEY`。
-- 在 App 的 AI 设置页保持「使用同源代理」开启，**API Key 留空**即可使用服务端 Key。
-
-### 方式 C：纯静态部署时浏览器直连（无需本地代理服务）
-若把 `dist/` 部署到纯静态托管（如 GitHub Pages / OSS 静态网站）而没有 `/api/qwen` 后端：
-1. 打开「我的 → AI 识图助手设置」，关闭「使用同源代理」。
-2. 填写 API Key，接口地址默认 `https://dashscope.aliyuncs.com/compatible-mode/v1`。
-3. 注意：浏览器直连是否成功取决于目标网关的 CORS 策略，且 Key 会出现在浏览器网络请求头中，建议仅个人自用。
+> 高级/自建部署可选：仓库仍保留 `/api/qwen` 本地代理与 Vercel Serverless 代理文件（默认不参与前端识图），仅在需要服务端保管百炼 Key 的自建场景中使用；本地代理只接受百炼官方域名，使用服务端 Key 时忽略客户端指定上游并要求同源，避免 Key 外泄。
 
 ## 📱 iPhone 安装到主屏幕（像原生 App 一样全屏使用）
 

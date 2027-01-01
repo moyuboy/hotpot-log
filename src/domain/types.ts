@@ -43,12 +43,15 @@ export interface SauceRecipe {
 
 export type QwenModelId = 'qwen-vl-plus' | 'qwen-vl-max' | 'qwen3-vl-plus' | 'qwen3-vl-flash' | string;
 
+export type VisionProviderId = 'openrouter' | 'qwen' | 'openai' | 'zhipu' | 'doubao' | 'local' | 'custom';
+
 export interface AiSettings {
-  apiKey: string;          // 存本机 IndexedDB；为空时尝试使用服务端环境变量代理
-  model: QwenModelId;      // 默认 qwen-vl-plus
-  baseUrl: string;         // 默认 https://dashscope.aliyuncs.com/compatible-mode/v1
-  useProxy: boolean;       // true 走 /api/qwen 同源代理（默认，避开 CORS）；false 浏览器直连
-  autoRecognize: boolean;  // 选图后自动触发 AI 识别（默认 true）
+  provider: VisionProviderId; // 识图服务商：默认 openrouter（Google Gemma 4 免费视觉模型）；百炼为 qwen3.6-plus
+  apiKey: string;             // 存本机 IndexedDB；调用识图时作为 Authorization Bearer 发给所选服务商
+  model: string;              // 模型名称 / 推理接入点 ID，如 google/gemma-4-31b-it:free、qwen3.6-plus
+  baseUrl: string;            // OpenAI 兼容接口基地址（自动补全 /chat/completions）
+  useProxy: boolean;          // 兼容保留字段，现已统一浏览器直连（恒为 false）
+  autoRecognize: boolean;     // 选图后自动触发 AI 识别（默认 true）
 }
 
 export interface AppSettings {

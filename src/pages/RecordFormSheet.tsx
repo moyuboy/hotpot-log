@@ -16,7 +16,7 @@ import {
 import { addDays, formatChineseDate, isValidDateString, todayString } from '../domain/date';
 import { formatYuan, perCapitaCents, yuanToCents } from '../domain/money';
 import { compressImageFile } from '../data/image';
-import { QwenApiError, recognizeHotpot } from '../services/qwen';
+import { QwenApiError, VISION_IMAGE_FORMAT_MESSAGE, isSupportedVisionImageFile, recognizeHotpot, validateAiSettings } from '../services/qwen';
 import type { HotpotDraft, HotpotRecognition, HotpotRecord, PhotoEntry, SceneType, SpicyLevel } from '../domain/types';
 
 const SPIN_CSS = '@keyframes hotpotSpin { to { transform: rotate(360deg); } } .hotpot-spin { animation: hotpotSpin 0.9s linear infinite; }';
@@ -405,7 +405,8 @@ export function RecordFormSheet() {
   const showInvite = !isEditing && !draft.aiRecognized;
   const busy = aiPhase === 'compressing' || aiPhase === 'recognizing';
   const canAddPhoto = !busy && previewPhotos.length < 4;
-  const aiKeyReady = aiSettings.useProxy || Boolean(aiSettings.apiKey.trim());
+  const aiConfigError = validateAiSettings({ provider: aiSettings.provider, apiKey: aiSettings.apiKey, model: aiSettings.model, baseUrl: aiSettings.baseUrl });
+  const aiKeyReady = !aiConfigError;
   const showFeedback = Boolean(recognition) && !busy && aiPhase !== 'error';
   const showError = aiPhase === 'error' && Boolean(recognizeError);
   const showManual = previewPhotos.length > 0 && !busy && aiPhase !== 'error';
@@ -490,7 +491,7 @@ export function RecordFormSheet() {
       const ai = useAppStore.getState().settings.ai;
       const code = err instanceof QwenApiError ? err.code : 'unknown_error';
       const message = err instanceof Error ? err.message : 'AI 识别失败，请稍后重试';
-      const needsKey = code === 'missing_api_key' || code === 'unauthorized' || (!ai.useProxy && !ai.apiKey.trim());
+      const needsKey = code === 'missing_api_key' || code === 'unauthorized' || code === 'invalid_config' || code === 'model_deprecated' || Boolean(validateAiSettings(ai));
       setRecognizeError({ code, message, needsKey });
       setAiPhase('error');
     } finally {
@@ -516,9 +517,9 @@ export function RecordFormSheet() {
       showToast('每顿最多添加 4 张照片，可先移除再添加', 'info');
       return;
     }
-    const picked = fileList.filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name));
+    const picked = fileList.filter(f => isSupportedVisionImageFile(f));
     if (picked.length === 0) {
-      showToast('请选择图片文件（JPG / PNG / HEIC 等）', 'error');
+      showToast(VISION_IMAGE_FORMAT_MESSAGE, 'error');
       return;
     }
     if (picked.length > remaining) showToast('最多保存 4 张照片，已选取前 ' + remaining + ' 张', 'info');
@@ -574,7 +575,7 @@ export function RecordFormSheet() {
       }
       if (opSeqRef.current !== opId || !useAppStore.getState().recordFormOpen) return;
       const ai = useAppStore.getState().settings.ai;
-      const canAuto = ai.autoRecognize && (Boolean(ai.apiKey.trim()) || ai.useProxy);
+      const canAuto = ai.autoRecognize && !validateAiSettings(ai);
       if (canAuto) {
         await executeRecognition(nextPhotos);
       } else {
@@ -816,7 +817,7 @@ export function RecordFormSheet() {
 
       {!aiKeyReady && aiPhase !== 'error' && (
         <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-2)', lineHeight: 1.6 }}>
-          还没配置百炼 API Key，
+          还没配置 AI 识图 Key（默认 OpenRouter 免费视觉模型，也可选百炼 qwen3.6-plus 等），
           <button type="button" data-testid="open-ai-settings-btn" onClick={() => setAiSettingsOpen(true)} style={{ color: 'var(--brand)', fontWeight: 700, minHeight: 30, padding: '0 3px' }}>去 AI 设置</button>
           填写后再识别；也可以直接一键填入示例演示。
         </div>
@@ -830,7 +831,7 @@ export function RecordFormSheet() {
           {previewPhotos.length > 0 && (
             <>
               <div className="flex between" style={{ marginBottom: 6 }}>
-                <span className="tiny">已添加 {previewPhotos.length}/4 张{aiPhase === 'recognizing' ? ' · 千问正在看' : ''}</span>
+                <span className="tiny">已添加 {previewPhotos.length}/4 张{aiPhase === 'recognizing' ? ' · AI 正在看' : ''}</span>
                 {previewPhotos.length < 4 && !busy && <span className="tiny">可继续添加</span>}
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -870,7 +871,7 @@ export function RecordFormSheet() {
         <div role="status" aria-live="polite" style={{ ...AI_STATUS_PANEL_STYLE, background: 'var(--brand-soft)', borderColor: 'var(--brand-soft-strong)' }}>
           <Loader2 size={18} className="hotpot-spin" color="var(--brand)" style={{ marginTop: 2, flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.45 }}>通义千问正在看你的火锅照片…</div>
+            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.45 }}>AI 正在看你的火锅照片…</div>
             <div style={{ fontSize: 12, color: 'var(--text-2)', marginTop: 3, lineHeight: 1.5 }}>识别锅底、涮菜与账单金额，通常需要 5–20 秒</div>
             <button type="button" className="btn-secondary" onClick={cancelRecognition} style={{ marginTop: 8, minHeight: 36, fontSize: 12.5, padding: '0 15px' }}>取消识别</button>
           </div>
@@ -930,8 +931,8 @@ export function RecordFormSheet() {
               {recognizeError.needsKey && (
                 <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, background: 'var(--card-solid)', border: '1px solid var(--border)' }}>
                   <div style={{ fontSize: 12.5, color: 'var(--text-2)', lineHeight: 1.7 }}>
-                    ① 打开「AI 设置」填写阿里云百炼 API Key<br />
-                    ② 若使用同源代理，可在服务端配置 <code style={CODE_STYLE}>DASHSCOPE_API_KEY</code> 环境变量，免填 Key 直接识别
+                    ① 打开「AI 设置」选择识图服务商（默认 OpenRouter 免费视觉模型，也可选百炼 qwen3.6-plus 等）并填写对应 API Key<br />
+                    ② 若免费模型繁忙，可在设置里切换备用模型；也可以先用下方「一键填入示例演示」体验预填效果
                   </div>
                   <button type="button" data-testid="open-ai-settings-btn" className="btn-primary" onClick={() => setAiSettingsOpen(true)} style={{ marginTop: 8, minHeight: 38, fontSize: 13, padding: '0 16px' }}>
                     <Settings2 size={14} /> 去 AI 设置

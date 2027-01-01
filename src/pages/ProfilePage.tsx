@@ -432,16 +432,16 @@ export function ProfilePage() {
         </div>
         <div className="flex gap8" style={{ flexWrap: 'wrap', marginTop: 12 }}>
           <span className="pill" style={{ background: 'var(--card-solid)', color: 'var(--text-2)', border: '1px solid var(--border)' }}>
-            <Cpu size={12} /> {ai.model || 'qwen-vl-plus'}
+            <Cpu size={12} /> {ai.model || '未设置模型'}
           </span>
           <span className="pill" style={{ background: 'var(--card-solid)', color: 'var(--text-2)', border: '1px solid var(--border)' }}>
-            <Server size={12} /> {ai.useProxy ? '使用同源代理' : '浏览器直连'}
+            <Server size={12} /> 浏览器直连
           </span>
         </div>
         <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, lineHeight: 1.5, color: keyConfigured ? 'var(--green)' : 'var(--brand)' }}>
           <KeyRound size={14} style={{ flexShrink: 0 }} />
           <span style={{ minWidth: 0, wordBreak: 'break-word' }}>
-            {keyConfigured ? '已配置 Key（sk-...' + keyTail + '）' : '未填 Key · 可配置服务端环境变量或点此填写'}
+            {keyConfigured ? '已配置 Key（…' + keyTail + '）' : (ai.provider === 'local' || ai.provider === 'custom' ? '未填 Key（本地/自定义网关可留空）· 点此设置' : '未填 Key · 点此填写 OpenRouter / 百炼识图 Key')}
           </span>
         </div>
       </button>

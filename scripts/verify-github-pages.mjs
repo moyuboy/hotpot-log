@@ -15,11 +15,14 @@ page.on('request', r => { if (r.url().includes('/api/qwen/')) apiProxyCalls.push
 
 let aiAuthHeader = null;
 let aiDirectUrl = null;
-await page.route('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', async route => {
+let aiRequestModel = null;
+await page.route('https://openrouter.ai/api/v1/chat/completions', async route => {
   const req = route.request();
   aiDirectUrl = req.url();
   const headers = req.headers();
   aiAuthHeader = headers['authorization'] || null;
+  const reqBody = JSON.parse(req.postData() || '{}');
+  aiRequestModel = reqBody.model || null;
   await route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -33,7 +36,7 @@ await page.route('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/complet
   });
 });
 
-await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 120000 });
 await page.waitForSelector('[data-testid="fab-add"]', { timeout: 30000 });
 const title = await page.title();
 await page.waitForSelector('[data-testid="annual-summary-card"]', { timeout: 20000 });
@@ -60,7 +63,7 @@ await page.getByTestId('form-save-btn').click();
 await page.waitForTimeout(900);
 const cele = page.getByRole('button', { name: /太棒啦|收下/ });
 if (await cele.first().isVisible().catch(() => false)) await cele.first().click();
-await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
+await page.reload({ waitUntil: 'domcontentloaded', timeout: 120000 });
 await page.waitForSelector('[data-testid="fab-add"]', { timeout: 30000 });
 const bodyAfterReload = await page.textContent('body');
 const persisted = bodyAfterReload.includes('Pages线上火锅测试');
@@ -69,8 +72,8 @@ const persisted = bodyAfterReload.includes('Pages线上火锅测试');
 await page.getByTestId('tab-profile').click();
 await page.getByTestId('profile-ai-card').click();
 await page.getByTestId('qwen-api-key-input').waitFor({ timeout: 8000 });
-const proxySwitch = page.locator('button[role="switch"][aria-label="使用同源代理"]');
-const proxyChecked = await proxySwitch.getAttribute('aria-checked');
+const providerLabel = await page.getByTestId('vision-provider-openrouter').getAttribute('aria-pressed');
+const modelValue = await page.locator('#vision-model').inputValue();
 await page.getByTestId('qwen-api-key-input').fill('sk-live-test');
 await page.getByTestId('qwen-settings-save').click();
 await page.waitForTimeout(600);
@@ -91,5 +94,5 @@ const bodyFinal = await page.textContent('body');
 const aiSaved = bodyFinal.includes('线上直连识别火锅');
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-console.log(JSON.stringify({ title, noKpiText, swScope, persisted, proxyChecked, apiProxyCalls, aiDirectUrl, aiAuthHeader, aiSaved, overflow, pageErrors, consoleErrors: consoleErrors.slice(0, 5) }, null, 2));
+console.log(JSON.stringify({ title, noKpiText, swScope, persisted, providerLabel, modelValue, apiProxyCalls, aiDirectUrl, aiRequestModel, aiAuthHeader, aiSaved, overflow, pageErrors, consoleErrors: consoleErrors.slice(0, 5) }, null, 2));
 await browser.close();
