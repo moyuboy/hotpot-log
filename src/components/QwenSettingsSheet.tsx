@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, ExternalLink, Eye, EyeOff, KeyRound, Loader2, Sparkles } from 'lucide-react';
 import { Sheet, Toggle } from './Overlay';
@@ -9,7 +9,7 @@ import {
 } from '../services/qwen';
 import type { AiSettings, VisionProviderId } from '../domain/types';
 
-const FIELD_LABEL = { display: 'block', fontSize: 13.5, fontWeight: 700, color: 'var(--text)' } as const;
+const FIELD_LABEL = { display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text)' } as const;
 
 export function QwenSettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ai = useAppStore(s => s.settings.ai);
@@ -76,22 +76,15 @@ export function QwenSettingsSheet({ open, onClose }: { open: boolean; onClose: (
       title="AI 识图设置"
       right={
         <button type="submit" form="ai-settings-form" data-testid="qwen-settings-save" className="btn-primary" disabled={saving}
-          style={{ minHeight: 36, padding: '0 16px', fontSize: 15, boxShadow: 'none' }}>
+          style={{ minHeight: 36, padding: '0 16px', fontSize: 14, boxShadow: 'none' }}>
           {saving ? '保存中…' : '保存'}
         </button>
       }
     >
       <form id="ai-settings-form" onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div className="card" style={{ padding: 14, background: 'linear-gradient(135deg, var(--brand-soft), var(--card-solid) 65%)', border: '1px solid var(--brand-soft-strong)' }}>
-          <div className="flex gap8" style={{ alignItems: 'flex-start' }}>
-            <Sparkles size={17} color="var(--brand)" style={{ marginTop: 2, flexShrink: 0 }} />
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text)' }}>拍张火锅照，AI 帮你填好记录</div>
-              <div className="tiny" style={{ marginTop: 4, lineHeight: 1.6, fontSize: 12 }}>
-                支持 OpenRouter（默认免费视觉模型）、阿里云百炼通义千问、OpenAI、智谱 GLM、豆包及任意 OpenAI 兼容接口。
-              </div>
-            </div>
-          </div>
+        <div className="settings-hint-card">
+          <Sparkles size={15} color="var(--brand)" style={{ marginTop: 2, flexShrink: 0 }} />
+          <span>支持 OpenRouter（默认免费视觉模型）、百炼通义千问、OpenAI、智谱、豆包与自定义接口。</span>
         </div>
         <section>
           <label style={FIELD_LABEL}>识图服务商</label>
@@ -100,8 +93,8 @@ export function QwenSettingsSheet({ open, onClose }: { open: boolean; onClose: (
               const active = draft.provider === p.id;
               return (
                 <button key={p.id} type="button" className={active ? 'chip active' : 'chip'} aria-pressed={active}
-                  data-testid={'vision-provider-' + p.id} onClick={() => switchProvider(p.id)} style={{ fontSize: 12.5, padding: '7px 11px' }}>
-                  {p.label}
+                  data-testid={'vision-provider-' + p.id} onClick={() => switchProvider(p.id)} style={{ fontSize: 12, padding: '6px 10px' }}>
+                  {p.id === 'openrouter' ? 'OpenRouter · 免费（默认）' : p.label}
                 </button>
               );
             })}
@@ -125,11 +118,11 @@ export function QwenSettingsSheet({ open, onClose }: { open: boolean; onClose: (
             </button>
           </div>
           <div className="flex between" style={{ gap: 8, marginTop: 7, flexWrap: 'wrap' }}>
-            <span className="tiny" style={{ fontSize: 11.5, lineHeight: 1.5, flex: 1, minWidth: 180 }}>
+            <span className="tiny" style={{ fontSize: 12, lineHeight: 1.55, flex: 1, minWidth: 180 }}>
               Key 仅保存在本机浏览器 IndexedDB，不会写入导出备份；识图时照片与 Key 会直接发送给你选择的服务商。
             </span>
             {preset.keyUrl && (
-              <a href={preset.keyUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 700, whiteSpace: 'nowrap' }}>
+              <a href={preset.keyUrl} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}>
                 {preset.keyLinkLabel || '获取 Key'} <ExternalLink size={12} />
               </a>
             )}
@@ -157,8 +150,8 @@ export function QwenSettingsSheet({ open, onClose }: { open: boolean; onClose: (
           <input id="vision-model" className="input" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false}
             value={draft.model} onChange={e => patch({ model: e.target.value })}
             placeholder={preset.model || (draft.provider === 'doubao' ? '填写视觉推理接入点 ID（ep-…）' : '填写模型名称')}
-            aria-label="识别模型名称" style={{ marginTop: 8, height: 46, fontWeight: 600 }} />
-          <div className="tiny" style={{ marginTop: 6, fontSize: 11.5, lineHeight: 1.55 }}>
+            aria-label="识别模型名称" style={{ marginTop: 8, height: 46, fontWeight: 400, fontSize: 16 }} />
+          <div className="tiny" style={{ marginTop: 6, fontSize: 12, lineHeight: 1.55 }}>
             {draft.provider === 'openrouter' && '免费模型会轮换；当前模型不可用时，可改选上面的备用免费模型或填 openrouter/free。'}
             {draft.provider === 'qwen' && '默认 qwen3.6-plus（支持图片输入，识图时自动关闭思考模式 enable_thinking=false）。qwen-vl-plus 已下线。'}
             {draft.provider === 'doubao' && '模型名称填写火山方舟控制台创建的视觉推理接入点 ID（ep-…）。'}
@@ -178,7 +171,7 @@ export function QwenSettingsSheet({ open, onClose }: { open: boolean; onClose: (
         </div>
         <div>
           <button type="button" onClick={() => setAdvancedOpen(v => !v)} aria-expanded={advancedOpen}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40, fontSize: 13, fontWeight: 700, color: 'var(--text-2)' }}>
+            style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40, fontSize: 13, fontWeight: 600, color: 'var(--text-2)' }}>
             高级设置：接口地址（Base URL / 完整 endpoint）
             {advancedOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
           </button>
@@ -187,13 +180,13 @@ export function QwenSettingsSheet({ open, onClose }: { open: boolean; onClose: (
               <label htmlFor="vision-base-url" style={FIELD_LABEL}>接口地址</label>
               <input id="vision-base-url" data-testid="qwen-base-url-input" className="input" type="url" inputMode="url" autoComplete="off" spellCheck={false}
                 value={draft.baseUrl} onChange={e => patch({ baseUrl: e.target.value })}
-                placeholder={preset.baseUrl || 'https://example.com/v1'} aria-label="接口地址" style={{ marginTop: 8, height: 46, fontSize: 13.5 }} />
+                placeholder={preset.baseUrl || 'https://example.com/v1'} aria-label="接口地址" style={{ marginTop: 8, height: 46, fontSize: 13 }} />
               <div className="flex between" style={{ gap: 8, marginTop: 7, flexWrap: 'wrap' }}>
-                <span className="tiny" style={{ fontSize: 11.5, lineHeight: 1.55, flex: 1, minWidth: 190 }}>
+                <span className="tiny" style={{ fontSize: 12, lineHeight: 1.55, flex: 1, minWidth: 190 }}>
                   填到 /v1 或完整 /chat/completions 均可（自动补全）。套餐 Key 请填写订阅控制台显示的专属地址；非本机地址必须使用 https://。
                 </span>
                 {preset.baseUrl && (
-                  <button type="button" onClick={() => patch({ baseUrl: preset.baseUrl })} style={{ fontSize: 12, fontWeight: 700, color: 'var(--brand)', minHeight: 32, padding: '0 4px', whiteSpace: 'nowrap' }}>恢复默认地址</button>
+                  <button type="button" onClick={() => patch({ baseUrl: preset.baseUrl })} style={{ fontSize: 12, fontWeight: 600, color: 'var(--brand)', minHeight: 32, padding: '0 4px', whiteSpace: 'nowrap' }}>恢复默认地址</button>
                 )}
               </div>
             </div>
@@ -205,25 +198,25 @@ export function QwenSettingsSheet({ open, onClose }: { open: boolean; onClose: (
             {testing ? '正在测试连接…' : '测试连接'}
           </button>
           {testResult && (
-            <div role="status" style={{ marginTop: 8, padding: '9px 11px', borderRadius: 12, display: 'flex', gap: 7, alignItems: 'flex-start', background: testResult.ok ? 'var(--green-soft)' : 'var(--brand-soft)', color: testResult.ok ? 'var(--green)' : 'var(--brand)', fontSize: 12.5, fontWeight: 600, lineHeight: 1.55 }}>
+            <div role="status" style={{ marginTop: 8, padding: '9px 11px', borderRadius: 12, display: 'flex', gap: 7, alignItems: 'flex-start', background: testResult.ok ? 'var(--green-soft)' : 'var(--danger-soft)', color: testResult.ok ? 'var(--green)' : 'var(--danger)', fontSize: 13, fontWeight: 600, lineHeight: 1.55 }}>
               {testResult.ok ? <CheckCircle2 size={15} style={{ marginTop: 2, flexShrink: 0 }} /> : <AlertCircle size={15} style={{ marginTop: 2, flexShrink: 0 }} />}
               <span style={{ minWidth: 0, wordBreak: 'break-word' }}>{testResult.message}</span>
             </div>
           )}
           {saveError && !testResult && (
-            <div role="alert" style={{ marginTop: 8, padding: '9px 11px', borderRadius: 12, display: 'flex', gap: 7, alignItems: 'flex-start', background: 'var(--brand-soft)', color: 'var(--brand)', fontSize: 12.5, fontWeight: 600, lineHeight: 1.55 }}>
+            <div role="alert" style={{ marginTop: 8, padding: '9px 11px', borderRadius: 12, display: 'flex', gap: 7, alignItems: 'flex-start', background: 'var(--danger-soft)', color: 'var(--danger)', fontSize: 13, fontWeight: 600, lineHeight: 1.55 }}>
               <AlertCircle size={15} style={{ marginTop: 2, flexShrink: 0 }} />
               <span style={{ minWidth: 0, wordBreak: 'break-word' }}>{saveError}</span>
             </div>
           )}
-          {preset.hint && <div className="tiny" style={{ marginTop: 8, lineHeight: 1.55, fontSize: 11.5 }}>{preset.hint}</div>}
+          {preset.hint && <div className="tiny" style={{ marginTop: 8, lineHeight: 1.55, fontSize: 12 }}>{preset.hint}</div>}
         </div>
         {validationError && !saveError && !testResult && (
           <div className="tiny" style={{ lineHeight: 1.55, fontSize: 12 }}>提示：{validationError}</div>
         )}
-        <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', background: 'var(--surface-muted)', borderRadius: 14, padding: '10px 12px' }}>
+        <div className="settings-hint-card">
           <AlertCircle size={14} color="var(--text-3)" style={{ marginTop: 2, flexShrink: 0 }} />
-          <span className="tiny" style={{ color: 'var(--text-2)', lineHeight: 1.55, fontSize: 11.5 }}>
+          <span className="tiny" style={{ color: 'var(--text-2)', lineHeight: 1.55, fontSize: 12 }}>
             识别结果仅供参考，保存前请核对。首次识图会上传压缩后的照片，请先在相册中裁掉收货地址、收货人和手机号等隐私信息。
           </span>
         </div>

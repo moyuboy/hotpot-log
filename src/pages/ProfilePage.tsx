@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
-  BadgeCheck, Check, ChefHat, ChevronDown, ChevronRight, Cpu, Download, Eye, FileJson, FileSpreadsheet,
-  Image as ImageIcon, Info, KeyRound, Lock, Monitor, Moon, Palette, RotateCcw, Server, Share, Shield,
+  BadgeCheck, Check, ChefHat, ChevronDown, ChevronRight, Download, Eye, FileJson, FileSpreadsheet,
+  Image as ImageIcon, Info, Lock, Monitor, Moon, Palette, RotateCcw, Share, Shield,
   Smartphone, Sparkles, Sun, Target, Trash2, Upload, X,
 } from 'lucide-react';
 import type { AppSettings, SceneType } from '../domain/types';
@@ -15,6 +15,7 @@ import { clampAmountCents, formatYuan } from '../domain/money';
 import { buildRecordsCsv } from '../data/backup';
 import { useAppStore } from '../store/useAppStore';
 import { ActionSheet, Sheet } from '../components/Overlay';
+import { DemoBanner } from '../components/DemoBanner';
 import { BadgeMedallion, HotpotIllustration } from '../components/Artwork';
 import { InsightsSection } from './InsightsSection';
 import { SauceManagerSheet } from './SauceManagerSheet';
@@ -30,7 +31,7 @@ type Tone = 'brand' | 'green' | 'danger' | 'muted';
 const TONE_STYLES: Record<Tone, { bg: string; color: string }> = {
   brand: { bg: 'var(--brand-soft)', color: 'var(--brand)' },
   green: { bg: 'var(--green-soft)', color: 'var(--green)' },
-  danger: { bg: 'rgba(217,48,37,0.09)', color: '#D93025' },
+  danger: { bg: 'var(--danger-soft)', color: 'var(--danger)' },
   muted: { bg: 'var(--surface-muted)', color: 'var(--text-2)' },
 };
 
@@ -177,7 +178,6 @@ export function ProfilePage() {
   const summaryCount = previewingSample ? yearStats.totalCount : totalFormalCount;
   const summaryCents = previewingSample ? yearStats.totalCents : totalFormalCents;
   const moneyText = formatYuan(summaryCents);
-  const moneyFontSize = moneyText.length > 11 ? 14 : moneyText.length > 9 ? 16 : 19;
 
   const hasSampleRecords = useMemo(() => records.some(r => r.isSample), [records]);
   const sampleCount = useMemo(() => records.filter(r => r.isSample).length, [records]);
@@ -356,110 +356,72 @@ export function ProfilePage() {
         </div>
       </div>
 
-      {/* 示例预览提示横幅 */}
       {previewingSample && (
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', background: 'rgba(242,184,75,0.14)', border: '1px solid rgba(242,184,75,0.42)', boxShadow: 'none' }}>
-          <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 10, background: 'rgba(242,184,75,0.26)', color: '#A87116', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <Eye size={16} />
-          </span>
-          <div style={{ flex: 1, minWidth: 0, fontSize: 12, color: 'var(--text-2)', lineHeight: 1.5 }}>
-            <span style={{ fontWeight: 700, color: 'var(--text)' }}>示例预览中</span> · 下方统计含 {sampleCount} 条示例记录，仅供体验
-          </div>
-          <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-            <button type="button" className="chip" style={{ minHeight: 30, padding: '4px 9px', fontSize: 11.5, background: 'var(--card-solid)' }} onClick={() => disableSamplePreview()}>退出预览</button>
-            <button type="button" className="chip" style={{ minHeight: 30, padding: '4px 9px', fontSize: 11.5, background: 'var(--card-solid)', color: 'var(--brand)' }} disabled={sampleBusy} onClick={() => { void handleClearSample(); }}>清除示例</button>
-          </div>
-        </div>
+        <DemoBanner count={sampleCount} onExit={() => disableSamplePreview()} />
       )}
 
-      {/* 1. 个人年度小名片 */}
-      <div className="card" style={{ position: 'relative', overflow: 'hidden', padding: 18, background: 'linear-gradient(150deg, var(--card-solid) 0%, var(--card-solid) 52%, var(--brand-soft) 100%)' }}>
-        <div aria-hidden="true" style={{ position: 'absolute', right: -30, top: -40, width: 140, height: 140, borderRadius: '50%', background: 'radial-gradient(circle, rgba(242,184,75,0.24), transparent 68%)', pointerEvents: 'none' }} />
-        <div className="flex between" style={{ gap: 10, alignItems: 'flex-start', position: 'relative' }}>
-          <div className="flex gap12" style={{ minWidth: 0 }}>
-            <div style={{ width: 62, height: 62, borderRadius: '50%', background: 'radial-gradient(circle at 32% 26%, #FFF5E8, #F7E0C6)', border: '2px solid rgba(226,62,34,0.22)', boxShadow: '0 6px 16px rgba(92,52,24,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' }}>
-              <HotpotIllustration size={56} variant="yuanyang" />
+      {/* 1. 个人年度小名片：中性卡片 + 细分隔线统计行 */}
+      <div className="card profile-card">
+        <div className="profile-head">
+          <div className="profile-avatar" aria-hidden="true"><HotpotIllustration size={42} variant="yuanyang" /></div>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <div className="profile-name" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+              火锅品鉴家 <BadgeCheck size={16} style={{ color: 'var(--brand)', flexShrink: 0 }} />
             </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 19, fontWeight: 800, color: 'var(--text)', letterSpacing: -0.3, display: 'flex', alignItems: 'center', gap: 5 }}>
-                火锅品鉴家 <BadgeCheck size={17} color="var(--brand)" style={{ flexShrink: 0 }} />
-              </div>
-              <div className="tiny" style={{ marginTop: 4, lineHeight: 1.5 }}>把每一锅都记进年度手账</div>
-            </div>
+            <div className="profile-tagline">把每一锅都记进年度手账</div>
           </div>
-          <button type="button" className="chip active" data-testid="profile-year-btn" onClick={() => setYearSheetOpen(true)} aria-label={'切换统计年份，当前 ' + year + ' 年'} style={{ flexShrink: 0, padding: '6px 10px', minHeight: 34, fontSize: 12.5 }}>
+          <button
+            type="button"
+            className="chip chip-sm"
+            data-testid="profile-year-btn"
+            onClick={() => setYearSheetOpen(true)}
+            aria-label={'切换统计年份，当前 ' + year + ' 年'}
+            style={{ flexShrink: 0, gap: 2, minHeight: 34 }}
+          >
             {year} 年 <ChevronDown size={14} />
           </button>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 16, position: 'relative' }}>
-          <div style={{ textAlign: 'center', background: 'var(--surface-muted)', borderRadius: 14, padding: '10px 4px 9px', minWidth: 0 }}>
-            <div className="num" style={{ fontSize: 20, fontWeight: 800, color: 'var(--text)', lineHeight: 1.15, letterSpacing: -0.4, whiteSpace: 'nowrap' }}>
-              {summaryCount}<span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-3)', marginLeft: 2 }}>顿</span>
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-3)', marginTop: 4 }}>累计记录</div>
+        <div className="profile-stats">
+          <div className="profile-stat">
+            <div className="profile-stat-value num">{summaryCount}<span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-3)', marginLeft: 2 }}>顿</span></div>
+            <div className="profile-stat-label">累计记录</div>
           </div>
-          <div style={{ textAlign: 'center', background: 'var(--surface-muted)', borderRadius: 14, padding: '10px 4px 9px', minWidth: 0 }}>
-            <div className="num" title={moneyText} style={{ fontSize: moneyFontSize, fontWeight: 800, color: 'var(--text)', lineHeight: 1.25, letterSpacing: -0.4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {moneyText}
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-3)', marginTop: 4 }}>累计消费</div>
+          <div className="profile-stat">
+            <div className="profile-stat-value num" title={moneyText}>{moneyText}</div>
+            <div className="profile-stat-label">累计消费</div>
           </div>
-          <div style={{ textAlign: 'center', background: 'var(--surface-muted)', borderRadius: 14, padding: '10px 4px 9px', minWidth: 0 }}>
-            <div className="num" style={{ fontSize: 20, fontWeight: 800, color: 'var(--brand)', lineHeight: 1.15, letterSpacing: -0.4, whiteSpace: 'nowrap' }}>
-              {unlockedBadgeCount}<span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-3)', marginLeft: 1 }}>/{BADGES.length}</span>
-            </div>
-            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-3)', marginTop: 4 }}>已解锁徽章</div>
+          <div className="profile-stat">
+            <div className="profile-stat-value num">{unlockedBadgeCount}<span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-3)', marginLeft: 1 }}>/{BADGES.length}</span></div>
+            <div className="profile-stat-label">已解锁徽章</div>
           </div>
-        </div>
-        <div className="tiny" style={{ marginTop: 9, textAlign: 'center', position: 'relative' }}>
-          {previewingSample ? '示例预览口径：本页统计均含示例记录' : '正式记录累计；目标与徽章按 ' + year + ' 年统计'}
         </div>
       </div>
 
-      {/* 2. AI 识图助手设置卡 */}
-      <button type="button" className="card" data-testid="profile-ai-card" onClick={() => setAiSheetOpen(true)} aria-label="AI 识图助手设置" style={{ display: 'block', width: '100%', textAlign: 'left', padding: 16, border: '1px solid var(--brand-soft-strong)', background: 'linear-gradient(135deg, var(--brand-soft) 0%, var(--card-solid) 58%)' }}>
-        <div className="flex between" style={{ gap: 12, alignItems: 'flex-start' }}>
-          <div className="flex gap12" style={{ minWidth: 0 }}>
-            <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, background: 'linear-gradient(145deg, #F05236, var(--brand-fill, var(--brand)))', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 6px 14px rgba(226,62,34,0.28)' }}>
-              <Sparkles size={22} />
-            </span>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 16.5, fontWeight: 800, color: 'var(--text)', letterSpacing: -0.2 }}>AI 识图助手</div>
-              <div className="tiny" style={{ marginTop: 3, lineHeight: 1.5 }}>拍小票、锅底或一桌菜，自动识别并填好记录单</div>
-            </div>
-          </div>
-          <ChevronRight size={18} color="var(--text-3)" style={{ flexShrink: 0, marginTop: 4 }} />
-        </div>
-        <div className="flex gap8" style={{ flexWrap: 'wrap', marginTop: 12 }}>
-          <span className="pill" style={{ background: 'var(--card-solid)', color: 'var(--text-2)', border: '1px solid var(--border)' }}>
-            <Cpu size={12} /> {ai.model || '未设置模型'}
-          </span>
-          <span className="pill" style={{ background: 'var(--card-solid)', color: 'var(--text-2)', border: '1px solid var(--border)' }}>
-            <Server size={12} /> 浏览器直连
-          </span>
-        </div>
-        <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, lineHeight: 1.5, color: keyConfigured ? 'var(--green)' : 'var(--brand)' }}>
-          <KeyRound size={14} style={{ flexShrink: 0 }} />
-          <span style={{ minWidth: 0, wordBreak: 'break-word' }}>
-            {keyConfigured ? '已配置 Key（…' + keyTail + '）' : (ai.provider === 'local' || ai.provider === 'custom' ? '未填 Key（本地/自定义网关可留空）· 点此设置' : '未填 Key · 点此填写 OpenRouter / 百炼识图 Key')}
-          </span>
-        </div>
+      {/* 2. AI 识图助手设置入口：紧凑单行 */}
+      <button type="button" className="entry-row" data-testid="profile-ai-card" onClick={() => setAiSheetOpen(true)} aria-label="AI 识图助手设置" style={{ marginTop: 10 }}>
+        <span className="entry-icon" aria-hidden="true"><Sparkles size={18} /></span>
+        <span className="entry-main">
+          <span className="entry-title" style={{ display: 'block' }}>AI 识图助手</span>
+          <span className="entry-sub" style={{ display: 'block' }}>拍小票、锅底、一桌菜，自动填单</span>
+        </span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: keyConfigured ? 'var(--green)' : 'var(--text-3)', flexShrink: 0 }}>{keyConfigured ? '已配置' : '未配置'}</span>
+        <ChevronRight size={17} style={{ color: 'var(--text-3)', flexShrink: 0 }} />
       </button>
 
       {/* 3. 年度目标与预算入口 */}
       <button type="button" className="card" data-testid="profile-goal-card" onClick={() => setGoalSheetOpen(true)} aria-label={'编辑 ' + year + ' 可选目标与预算'} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
         <div className="flex between" style={{ gap: 10 }}>
           <div className="flex gap12" style={{ minWidth: 0 }}>
-            <IconTile tone="brand" size={40}><Target size={20} /></IconTile>
+            <IconTile tone="brand" size={36}><Target size={18} /></IconTile>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{year} 目标与预算（可选）</div>
+              <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text)' }}>{year} 目标与预算（可选）</div>
               <div className="tiny" style={{ marginTop: 2, lineHeight: 1.5 }}>
                 {yearStats.targetCount > 0 ? (
                   <>
                     <span>目标 {yearStats.targetCount} 顿 · 已吃 {yearStats.totalCount} 顿</span>
                     {yearStats.remainingCount > 0
                       ? <span> · 还差 {yearStats.remainingCount} 顿</span>
-                      : <span style={{ color: 'var(--green)', fontWeight: 700 }}> · 已达成年度目标</span>}
+                      : <span style={{ color: 'var(--green)', fontWeight: 600 }}> · 已达成年度目标</span>}
                   </>
                 ) : (
                   <span>不设顿数目标也可以 · 今年已吃 {yearStats.totalCount} 顿</span>
@@ -467,12 +429,12 @@ export function ProfilePage() {
               </div>
             </div>
           </div>
-          <span className="flex" style={{ gap: 2, color: 'var(--text-3)', fontSize: 12.5, flexShrink: 0 }}>编辑 <ChevronRight size={16} /></span>
+          <span className="flex" style={{ gap: 2, color: 'var(--text-3)', fontSize: 13, flexShrink: 0 }}>编辑 <ChevronRight size={16} /></span>
         </div>
         {yearStats.targetCount > 0 ? (
           <>
             <div style={{ height: 8, borderRadius: 99, background: 'var(--surface-muted)', overflow: 'hidden', marginTop: 12 }}>
-              <div style={{ width: Math.min(100, Math.round(yearStats.completionRate * 100)) + '%', height: '100%', borderRadius: 99, background: 'linear-gradient(90deg, #F49A7F, var(--brand))', transition: 'width 0.5s ease' }} />
+              <div style={{ width: Math.min(100, Math.round(yearStats.completionRate * 100)) + '%', height: '100%', borderRadius: 99, background: 'var(--brand-fill)', transition: 'width 0.5s ease' }} />
             </div>
             <div className="flex between" style={{ marginTop: 5 }}>
               <span className="tiny">已吃 / 目标</span>
@@ -485,15 +447,15 @@ export function ProfilePage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 10 }}>
           <div style={{ background: 'var(--surface-muted)', borderRadius: 12, padding: '9px 11px', minWidth: 0 }}>
             <div className="tiny" style={{ fontWeight: 600 }}>年度预算</div>
-            <div className="num" style={{ fontSize: 15, fontWeight: 800, color: annualBudget ? 'var(--text)' : 'var(--text-3)', marginTop: 2 }}>{annualBudget ? formatYuan(annualBudget) : '未设置'}</div>
-            <div className="tiny" style={{ marginTop: 2, color: overAnnual ? '#D93025' : 'var(--text-3)', fontWeight: overAnnual ? 700 : 400 }}>
+            <div className="num" style={{ fontSize: 15, fontWeight: 600, color: annualBudget ? 'var(--text)' : 'var(--text-3)', marginTop: 2 }}>{annualBudget ? formatYuan(annualBudget) : '未设置'}</div>
+            <div className="tiny" style={{ marginTop: 2, color: overAnnual ? 'var(--danger)' : 'var(--text-3)', fontWeight: overAnnual ? 700 : 400 }}>
               {annualBudget ? (overAnnual ? '已超支 ' + formatYuan(budget.annualOverCents) : '已用 ' + Math.round(budget.annualRate * 100) + '%') : '点此填写预算'}
             </div>
           </div>
           <div style={{ background: 'var(--surface-muted)', borderRadius: 12, padding: '9px 11px', minWidth: 0 }}>
             <div className="tiny" style={{ fontWeight: 600 }}>月度预算</div>
-            <div className="num" style={{ fontSize: 15, fontWeight: 800, color: monthlyBudget ? 'var(--text)' : 'var(--text-3)', marginTop: 2 }}>{monthlyBudget ? formatYuan(monthlyBudget) : '未设置'}</div>
-            <div className="tiny" style={{ marginTop: 2, color: overMonthly ? '#D93025' : 'var(--text-3)', fontWeight: overMonthly ? 700 : 400 }}>
+            <div className="num" style={{ fontSize: 15, fontWeight: 600, color: monthlyBudget ? 'var(--text)' : 'var(--text-3)', marginTop: 2 }}>{monthlyBudget ? formatYuan(monthlyBudget) : '未设置'}</div>
+            <div className="tiny" style={{ marginTop: 2, color: overMonthly ? 'var(--danger)' : 'var(--text-3)', fontWeight: overMonthly ? 700 : 400 }}>
               {monthlyBudget ? (overMonthly ? '本月超支 ' + formatYuan(budget.monthlyOverCents) : '本月已用 ' + Math.round(budget.monthlyRate * 100) + '%') : '点此填写预算'}
             </div>
           </div>
@@ -512,24 +474,13 @@ export function ProfilePage() {
         <h3 className="section-title">蘸料配方</h3>
         <span className="tiny">灵魂蘸料收藏夹</span>
       </div>
-      <button type="button" className="card" data-testid="profile-sauce-card" onClick={() => setSauceSheetOpen(true)} aria-label="管理蘸料配方" style={{ display: 'block', width: '100%', textAlign: 'left' }}>
-        <div className="flex between" style={{ gap: 10 }}>
-          <div className="flex gap12" style={{ minWidth: 0 }}>
-            <IconTile tone="brand" size={40}><ChefHat size={20} /></IconTile>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>蘸料配方</div>
-              <div className="tiny" style={{ marginTop: 2, lineHeight: 1.5 }}>
-                {sauces.length > 0 ? '已收藏 ' + sauces.length + ' 份自定义配方' : '还没有自定义配方，内置 6 款经典蘸料可一键复制'}
-              </div>
-              {sauces.length > 0 && (
-                <div style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {sauces.slice(0, 2).map(s => s.name).join(' · ')}{sauces.length > 2 ? ' 等 ' + sauces.length + ' 份' : ''}
-                </div>
-              )}
-            </div>
-          </div>
-          <ChevronRight size={18} color="var(--text-3)" style={{ flexShrink: 0 }} />
-        </div>
+      <button type="button" className="entry-row" data-testid="profile-sauce-card" onClick={() => setSauceSheetOpen(true)} aria-label="管理蘸料配方">
+        <span className="entry-icon" aria-hidden="true"><ChefHat size={18} /></span>
+        <span className="entry-main">
+          <span className="entry-title" style={{ display: 'block' }}>蘸料配方</span>
+          <span className="entry-sub" style={{ display: 'block' }}>{sauces.length > 0 ? '已收藏 ' + sauces.length + ' 份自定义配方 · ' + sauces.slice(0, 2).map(s => s.name).join(' / ') : '内置 6 款经典蘸料，可一键复制'}</span>
+        </span>
+        <ChevronRight size={17} style={{ color: 'var(--text-3)', flexShrink: 0 }} />
       </button>
 
       {/* 6. 成就徽章墙 */}
@@ -537,28 +488,25 @@ export function ProfilePage() {
         <h3 className="section-title">{year} 年徽章</h3>
         <span className="tiny num">已点亮 {unlockedBadgeCount} / {BADGES.length}</span>
       </div>
-      <div className="card" style={{ padding: '14px 12px 12px' }} data-testid="profile-badge-wall">
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+      <div className="card" style={{ padding: '10px 8px 8px' }} data-testid="profile-badge-wall">
+        <div className="badge-grid">
           {BADGES.map(badge => {
             const unlocked = unlockedBadgeSet.has(badge.id);
             return (
               <button
                 key={badge.id}
                 type="button"
+                className={'badge-tile ' + (unlocked ? 'is-unlocked' : 'is-locked')}
                 onClick={() => setBadgeDetail(badge)}
                 aria-label={badge.name + (unlocked ? '，已解锁' : '，未解锁') + '，点击查看详情'}
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '12px 4px 10px', borderRadius: 16, minWidth: 0, background: unlocked ? 'linear-gradient(160deg, var(--card-solid), var(--surface-muted))' : 'var(--surface-muted)', border: unlocked ? '1px solid var(--border-strong)' : '1px solid transparent', opacity: unlocked ? 1 : 0.8 }}
               >
-                <BadgeMedallion badgeId={badge.id} unlocked={unlocked} size={50} />
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: unlocked ? 'var(--text)' : 'var(--text-3)', textAlign: 'center', lineHeight: 1.3 }}>{badge.name}</span>
-                <span style={{ fontSize: 10.5, fontWeight: 600, color: unlocked ? 'var(--green)' : 'var(--text-3)', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                  {unlocked ? <><Check size={11} /> 已解锁</> : <><Lock size={10} /> 未解锁</>}
-                </span>
+                <BadgeMedallion badgeId={badge.id} unlocked={unlocked} size={54} />
+                <span className="badge-tile-name">{badge.name}</span>
               </button>
             );
           })}
         </div>
-        <div className="tiny" style={{ marginTop: 10, lineHeight: 1.55, textAlign: 'center' }}>
+        <div className="tiny" style={{ marginTop: 6, lineHeight: 1.55, textAlign: 'center' }}>
           {seasonMode ? '按火锅季口径统计' : '按自然年记录统计'} · 点击徽章查看解锁条件
         </div>
       </div>
@@ -683,7 +631,7 @@ export function ProfilePage() {
             <IconTile tone="brand" size={34}><Smartphone size={17} /></IconTile>
             <span style={{ flex: 1, minWidth: 0, display: 'block' }}>
               <span className="ios-row-label" style={{ display: 'block' }}>添加到主屏幕</span>
-              <span className="ios-row-sub" style={{ display: 'block', lineHeight: 1.45 }}>iPhone / iPad 安装引导，像原生 App 一样全屏使用</span>
+              <span className="ios-row-sub" style={{ display: 'block', lineHeight: 1.45 }}>iPhone / iPad 安装引导，可全屏使用</span>
             </span>
           </span>
           <ChevronDown size={18} color="var(--text-3)" style={{ flexShrink: 0, transform: installOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
@@ -692,20 +640,20 @@ export function ProfilePage() {
           <div style={{ padding: '14px 16px 16px', background: 'var(--surface-muted)', borderBottom: '0.5px solid var(--border)' }} data-testid="profile-install-guide">
             <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 12 }}>
               <li style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                <span className="num" style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--brand)', color: '#fff', fontSize: 12, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>1</span>
-                <span style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.6, minWidth: 0 }}>用 iPhone Safari 打开本页面</span>
+                <span className="num" style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--brand-fill)', color: '#fff', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>1</span>
+                <span style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.6, minWidth: 0 }}>用 iPhone Safari 打开本页面</span>
               </li>
               <li style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                <span className="num" style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--brand)', color: '#fff', fontSize: 12, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>2</span>
-                <span style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.6, minWidth: 0 }}>点击底部中间的「分享」按钮（<span style={{ display: 'inline-flex', verticalAlign: '-3px', color: 'var(--brand)' }}><Share size={15} /></span> 方框向上箭头图标）</span>
+                <span className="num" style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--brand-fill)', color: '#fff', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>2</span>
+                <span style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.6, minWidth: 0 }}>点击底部中间的「分享」按钮（<span style={{ display: 'inline-flex', verticalAlign: '-3px', color: 'var(--brand)' }}><Share size={15} /></span> 方框向上箭头图标）</span>
               </li>
               <li style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                <span className="num" style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--brand)', color: '#fff', fontSize: 12, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>3</span>
-                <span style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.6, minWidth: 0 }}>向下滑动选择「添加到主屏幕」</span>
+                <span className="num" style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--brand-fill)', color: '#fff', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>3</span>
+                <span style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.6, minWidth: 0 }}>向下滑动选择「添加到主屏幕」</span>
               </li>
               <li style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-                <span className="num" style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--brand)', color: '#fff', fontSize: 12, fontWeight: 800, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>4</span>
-                <span style={{ fontSize: 13.5, color: 'var(--text)', lineHeight: 1.6, minWidth: 0 }}>点右上角「添加」，即可像原生 App 一样全屏使用</span>
+                <span className="num" style={{ width: 22, height: 22, borderRadius: '50%', background: 'var(--brand-fill)', color: '#fff', fontSize: 12, fontWeight: 600, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 1 }}>4</span>
+                <span style={{ fontSize: 13, color: 'var(--text)', lineHeight: 1.6, minWidth: 0 }}>点右上角「添加」，即可像原生 App 一样全屏使用</span>
               </li>
             </ol>
             <div className="tiny" style={{ marginTop: 12, lineHeight: 1.6 }}>安卓或电脑浏览器：打开浏览器菜单，选择「安装应用」或「添加到主屏幕」。</div>
@@ -720,7 +668,7 @@ export function ProfilePage() {
               <div className="ios-row-sub">锅记 HotpotLog · 年度火锅食用记录与统计</div>
             </div>
           </div>
-          <span className="ios-row-value num" style={{ fontSize: 13.5, flexShrink: 0 }}>v1.0</span>
+          <span className="ios-row-value num" style={{ fontSize: 13, flexShrink: 0 }}>v1.0</span>
         </div>
         <div className="ios-row" style={{ alignItems: 'flex-start' }}>
           <div className="flex gap12" style={{ minWidth: 0, alignItems: 'flex-start' }}>
@@ -760,7 +708,7 @@ export function ProfilePage() {
             <div style={{ display: 'flex', justifyContent: 'center' }}>
               <BadgeMedallion badgeId={badgeDetail.id} unlocked={activeBadgeUnlocked} size={96} />
             </div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text)', marginTop: 14 }}>{badgeDetail.name}</div>
+            <div style={{ fontSize: 20, fontWeight: 600, color: 'var(--text)', marginTop: 14 }}>{badgeDetail.name}</div>
             <div style={{ fontSize: 14, color: 'var(--text-2)', marginTop: 6, lineHeight: 1.6 }}>{badgeDetail.desc}</div>
             <div className="mt12">
               <span className="pill" style={{ background: activeBadgeUnlocked ? 'var(--green-soft)' : 'var(--surface-muted)', color: activeBadgeUnlocked ? 'var(--green)' : 'var(--text-3)' }}>
@@ -776,38 +724,32 @@ export function ProfilePage() {
         )}
       </Sheet>
 
-      <Sheet open={shareOpen} onClose={closeShareSheet} title={year + ' 年火锅年报'}>
+      <Sheet open={shareOpen} onClose={closeShareSheet} title={year + ' 年火锅年报'} left={<span aria-hidden="true" />}>
         {shareLoading ? (
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, padding: '38px 0 30px', textAlign: 'center' }}>
             <Spinner size={36} />
             <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>正在熬制你的年度年报…</div>
+              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>正在熬制你的年度年报…</div>
               <div className="tiny" style={{ marginTop: 5 }}>把这一年的热气腾腾，画成一张可以分享的长图</div>
             </div>
           </div>
         ) : shareError ? (
           <div style={{ textAlign: 'center', padding: '26px 6px 10px' }}>
-            <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(217,48,37,0.08)', color: '#D93025', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: 52, height: 52, borderRadius: '50%', background: 'rgba(217,48,37,0.08)', color: 'var(--danger)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
               <X size={24} />
             </div>
-            <div style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text)', marginTop: 12 }}>年报生成失败了</div>
+            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', marginTop: 12 }}>年报生成失败了</div>
             <div className="tiny" style={{ marginTop: 6, lineHeight: 1.6, wordBreak: 'break-word' }}>{shareError}</div>
-            <div style={{ display: 'flex', gap: 10, marginTop: 18 }}>
-              <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={() => setShareOpen(false)}>关闭</button>
-              <button type="button" className="btn-primary" style={{ flex: 1.4 }} onClick={() => { void handleGenerateShare(); }}><RotateCcw size={16} /> 重新生成</button>
-            </div>
+            <button type="button" className="btn-primary" style={{ width: '100%', marginTop: 18 }} onClick={() => { void handleGenerateShare(); }}><RotateCcw size={16} /> 重新生成</button>
           </div>
         ) : shareDataUrl ? (
           <div>
             <img src={shareDataUrl} alt={year + ' 年火锅年报'} style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 16, border: '1px solid var(--border)', background: 'var(--card-solid)' }} />
-            <div className="tiny" style={{ marginTop: 10, lineHeight: 1.6, textAlign: 'center' }}>长按图片可存进相册；若未自动保存，请长按图片选择「存储到照片」。</div>
+            <div className="tiny" style={{ marginTop: 10, lineHeight: 1.6, textAlign: 'center' }}>长按图片可存进相册，或点下方「保存图片」。</div>
             <a className="btn-primary" href={shareDataUrl} download={year + '火锅年报.png'} style={{ width: '100%', marginTop: 14, textDecoration: 'none' }}>
               <Download size={18} /> 保存图片
             </a>
-            <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-              <button type="button" className="btn-secondary" style={{ flex: 1 }} onClick={closeShareSheet}>关闭</button>
-              <button type="button" className="btn-outline" style={{ flex: 1 }} onClick={() => { void handleGenerateShare(); }}><RotateCcw size={15} /> 重新生成</button>
-            </div>
+            <button type="button" className="btn-secondary" style={{ width: '100%', marginTop: 10 }} onClick={() => { void handleGenerateShare(); }}><RotateCcw size={15} /> 重新生成</button>
           </div>
         ) : null}
       </Sheet>

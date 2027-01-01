@@ -4,7 +4,7 @@ import { ArrowRight, CalendarClock, CalendarDays, CalendarRange, ChevronDown, Ch
 import { useAppStore } from '../store/useAppStore';
 import { BADGES, BROTHS } from '../domain/constants';
 import { computeYearStats, filterYearRecords } from '../domain/stats';
-import { todayString, weekdayLabel } from '../domain/date';
+import { formatFullChineseDate, todayString, weekdayLabel } from '../domain/date';
 import { formatYuan } from '../domain/money';
 import { BarChart, DonutChart, HeatmapGrid } from '../components/Charts';
 import { BadgeMedallion, HotpotIllustration } from '../components/Artwork';
@@ -12,12 +12,12 @@ import { RecordCard } from '../components/RecordCard';
 import { Sheet } from '../components/Overlay';
 import { GoalEditorSheet } from './GoalEditorSheet';
 import { AnnualSummaryCard } from './AnnualSummaryCard';
+import { DemoBanner } from '../components/DemoBanner';
 import type { HotpotRecord } from '../domain/types';
 
-const SPICY_COLORS = ['#7FB069', '#F2B84B', '#F0801A', '#E23E22', '#A3160F'];
-const DANGER = '#D93025';
-const GOLD = '#F2B84B';
-const GOLD_INK = '#E2A33E';
+const SPICY_COLORS = ['var(--spicy-0)', 'var(--spicy-1)', 'var(--spicy-2)', 'var(--spicy-3)', 'var(--spicy-4)'];
+const SPICY_FALLBACK = 'var(--brand-fill)';
+const DANGER = 'var(--danger)';
 const PREVIEW_BROTH_KEYS = ['beef_oil', 'tomato', 'mushroom', 'bone', 'coconut'];
 const BADGE_PREVIEW_COUNT = 6;
 
@@ -37,13 +37,13 @@ function IconBubble({ children, size = 28 }: { children: ReactNode; size?: numbe
 
 function KpiCard({ icon, label, value, sub }: { icon: ReactNode; label: string; value: string; sub: string }) {
   return (
-    <div className="card" style={{ padding: '12px 10px 11px', borderRadius: 18, display: 'flex', flexDirection: 'column', gap: 6, minWidth: 0 }}>
+    <div className="card" style={{ padding: '13px 14px 12px', display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0, boxShadow: 'none' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
-        <span style={{ width: 24, height: 24, borderRadius: 8, background: 'var(--brand-soft)', color: 'var(--brand)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{icon}</span>
-        <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
+        <span style={{ color: 'var(--text-3)', display: 'inline-flex', flexShrink: 0 }}>{icon}</span>
+        <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
       </div>
-      <div className="num" title={value} style={{ fontSize: 'clamp(13px, 4vw, 16px)', fontWeight: 800, color: 'var(--text)', letterSpacing: -0.4, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{value}</div>
-      <div style={{ fontSize: 10.5, color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
+      <div className="num" title={value} style={{ fontSize: 19, fontWeight: 600, color: 'var(--text)', letterSpacing: -0.3, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-num)' }}>{value}</div>
+      <div style={{ fontSize: 12, color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
     </div>
   );
 }
@@ -57,15 +57,15 @@ function BudgetProgressRow({ title, usedCents, budgetCents, rate, overCents }: {
   return (
     <div style={{ marginTop: 12 }}>
       <div className="flex between" style={{ gap: 8 }}>
-        <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text)' }}>{title}</span>
-        <span className="num" style={{ fontSize: 12.5, fontWeight: 600, color: over ? DANGER : 'var(--text-2)', whiteSpace: 'nowrap' }}>{formatYuan(usedCents)} / {formatYuan(safeBudget)}</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{title}</span>
+        <span className="num" style={{ fontSize: 13, fontWeight: 600, color: over ? DANGER : 'var(--text-2)', whiteSpace: 'nowrap' }}>{formatYuan(usedCents)} / {formatYuan(safeBudget)}</span>
       </div>
       <div style={{ height: 8, borderRadius: 99, background: 'var(--surface-muted)', marginTop: 7, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: barWidth + '%', borderRadius: 99, background: over ? DANGER : 'linear-gradient(90deg, #F47D5B, var(--brand))', transition: 'width 0.5s ease' }} />
+        <div style={{ height: '100%', width: barWidth + '%', borderRadius: 99, background: over ? DANGER : 'var(--brand-fill)', transition: 'width 0.5s ease' }} />
       </div>
       <div className="flex between" style={{ gap: 8, marginTop: 5 }}>
         <span className="tiny" style={{ color: over ? DANGER : 'var(--text-3)', fontWeight: over ? 700 : 500 }}>{over ? '已超支 ' + formatYuan(overCents) : '预算剩余 ' + formatYuan(remaining)}</span>
-        <span className="num tiny" style={{ color: over ? DANGER : 'var(--text-3)', fontWeight: 700 }}>{percent}%</span>
+        <span className="num tiny" style={{ color: over ? DANGER : 'var(--text-3)', fontWeight: 600 }}>{percent}%</span>
       </div>
     </div>
   );
@@ -150,7 +150,7 @@ export function DashboardPage() {
 
   const bars = useMemo(
     () => stats.monthBuckets.map((b) => ({
-      label: b.label,
+      label: String(Number(b.monthKey.slice(5, 7))),
       value: trendMode === 'count' ? b.count : Math.round(b.cents / 100),
       highlight: !seasonMode && year === currentYear && b.monthKey === currentMonthKey,
     })),
@@ -165,12 +165,13 @@ export function DashboardPage() {
   });
   const spicySegments = stats.spicyDistribution
     .filter((s) => s.count > 0)
-    .map((s) => ({ value: s.count, color: SPICY_COLORS[s.level] || '#E23E22', label: s.label }));
+    .map((s) => ({ value: s.count, color: SPICY_COLORS[s.level] || SPICY_FALLBACK, label: s.label }));
   const topSpicy = [...stats.spicyDistribution].sort((a, b) => b.count - a.count)[0] || { level: 0, label: '不辣', count: 0, percent: 0 };
 
   const badgePreview = BADGES.slice(0, BADGE_PREVIEW_COUNT);
   const unlockedSet = useMemo(() => new Set(stats.unlockedBadgeIds), [stats.unlockedBadgeIds]);
   const unlockedCount = stats.unlockedBadgeIds.length;
+  const sampleCount = useMemo(() => records.filter(r => r.isSample).length, [records]);
 
   const showEmptyHero = realRecords.length === 0 && !previewingSample;
   const showYearEmptyNotice = !showEmptyHero && yearRecords.length === 0;
@@ -193,72 +194,35 @@ export function DashboardPage() {
           aria-label="切换年份"
           aria-haspopup="dialog"
           onClick={() => setYearSheetOpen(true)}
-          style={{ background: 'var(--card-solid)', border: '1px solid var(--border-strong)', color: 'var(--text)', minHeight: 38, padding: '0 11px 0 12px', gap: 5, fontSize: 13.5, flexShrink: 0, marginBottom: 2, boxShadow: 'var(--shadow-card)' }}
+          style={{ background: 'var(--card-solid)', border: '1px solid var(--border-strong)', color: 'var(--text)', minHeight: 38, padding: '0 11px 0 12px', gap: 5, fontSize: 13, flexShrink: 0, marginBottom: 2, boxShadow: 'var(--shadow-card)' }}
         >
           <CalendarDays size={15} color="var(--brand)" />
-          <span className="num" style={{ fontWeight: 800 }}>{year}</span>
+          <span className="num" style={{ fontWeight: 600 }}>{year}</span>
           <ChevronDown size={14} color="var(--text-3)" />
         </button>
       </div>
 
-      {/* 示例预览横幅 */}
-      {previewingSample && (
-        <div
-          role="status"
-          style={{ display: 'flex', flexDirection: 'column', gap: 10, borderRadius: 18, padding: '12px 14px', marginBottom: 12, background: 'linear-gradient(135deg, rgba(242,184,75,0.26), rgba(255,160,80,0.14))', border: '1px solid rgba(242,184,75,0.48)', boxShadow: '0 6px 18px rgba(184,130,30,0.10)' }}
-        >
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 9 }}>
-            <span style={{ width: 28, height: 28, borderRadius: 9, background: 'rgba(242,184,75,0.34)', color: 'var(--text)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Sparkles size={15} color={GOLD_INK} />
-            </span>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.5 }}>
-              正在预览示例账本 · 这些示例不会混入正式账本导出
-            </div>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="chip" onClick={() => disableSamplePreview()} style={{ minHeight: 32, padding: '0 12px', fontSize: 12, background: 'var(--card-solid)', color: 'var(--text)' }}>退出预览</button>
-            <button type="button" className="chip" onClick={() => { void clearSampleData(); }} style={{ minHeight: 32, padding: '0 12px', fontSize: 12, background: GOLD, color: '#3A2405' }}>清除示例</button>
-          </div>
-        </div>
-      )}
-
-      {/* 年度总览卡片（首屏第一张卡，始终可见；不设默认目标，不考核 KPI） */}
-      <div style={{ marginBottom: 12 }}>
-        <AnnualSummaryCard
-          year={year}
-          seasonMode={seasonMode}
-          totalCount={stats.totalCount}
-          totalCents={stats.totalCents}
-          targetCount={stats.targetCount}
-          remainingCount={stats.remainingCount}
-          completionRate={stats.completionRate}
-          currentStreakWeeks={stats.currentStreakWeeks}
-          maxStreakWeeks={stats.maxStreakWeeks}
-          onEditGoal={() => setGoalEditorOpen(true)}
-        />
-      </div>
-
-      {/* 空状态 Hero */}
+      {/* 空状态 Hero：首屏只留一个主操作 */}
       {showEmptyHero && (
-        <section
-          className="card"
-          aria-label="开始你的火锅手账"
-          style={{ padding: '12px 14px 12px', marginBottom: 12, textAlign: 'center', overflow: 'hidden', backgroundImage: 'linear-gradient(180deg, rgba(242,184,75,0.18), rgba(226,62,34,0.05) 58%, transparent)' }}
-        >
+        <section className="card" aria-label="开始你的火锅手账" style={{ padding: '22px 18px 20px', marginBottom: 14, textAlign: 'center', overflow: 'hidden' }}>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <HotpotIllustration size={104} variant="yuanyang" />
           </div>
-          <h2 style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', marginTop: 4, letterSpacing: -0.3 }}>今年第一锅，准备什么时候开涮？</h2>
-          <p className="tiny" style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.65 }}>把每一次沸腾记进手账，年末回看都是热气腾腾的日子。</p>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 12 }}>
-            <button type="button" className="btn-primary" onClick={() => openNewRecord()} style={{ minHeight: 46, padding: '0 22px', fontSize: 15 }}>
+          <h2 style={{ fontSize: 18, fontWeight: 600, color: 'var(--text)', marginTop: 8, letterSpacing: -0.2 }}>今年第一锅，准备什么时候开涮？</h2>
+          <p className="tiny" style={{ marginTop: 6, fontSize: 13, lineHeight: 1.65 }}>把每一次沸腾记进手账，年末回看都是热气腾腾的日子。</p>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, marginTop: 16 }}>
+            <button type="button" className="btn-primary" onClick={() => openNewRecord()} style={{ minHeight: 46, padding: '0 30px' }}>
               <Plus size={17} /> 记一锅
             </button>
-            <button type="button" className="btn-secondary" onClick={() => { void enableSamplePreview(); }} style={{ minHeight: 46, background: 'var(--card-solid)', border: '1px solid var(--border-strong)' }}>
-              <Sparkles size={15} color="var(--brand)" /> 先看看示例账本
+            <button type="button" className="text-link" onClick={() => { void enableSamplePreview(); }} style={{ minHeight: 40, padding: '0 12px', fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <Sparkles size={14} /> 先看看示例账本
             </button>
           </div>
         </section>
+      )}
+
+      {!showEmptyHero && previewingSample && (
+        <DemoBanner count={sampleCount} onExit={() => disableSamplePreview()} />
       )}
 
       {/* 选了没有记录的年份（已有正式记录时） */}
@@ -266,7 +230,7 @@ export function DashboardPage() {
         <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, padding: '12px 14px' }}>
           <IconBubble size={34}><CalendarClock size={17} /></IconBubble>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{year} 年还没有火锅记录</div>
+            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{year} 年还没有火锅记录</div>
             <div className="tiny" style={{ marginTop: 2 }}>换一年看看，或现在记下这一年的第一锅</div>
           </div>
           <button type="button" className="btn-primary" onClick={() => openNewRecord()} style={{ minHeight: 36, padding: '0 14px', fontSize: 13, flexShrink: 0, boxShadow: 'none' }}>
@@ -275,12 +239,29 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* 三宫格核心指标 */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
-        <KpiCard icon={<Wallet size={14} />} label="累计消费" value={formatYuan(stats.totalCents)} sub={'全年 ' + stats.totalCount + ' 顿合计'} />
-        <KpiCard icon={<ReceiptText size={14} />} label="顿均消费" value={formatYuan(stats.avgPerMealCents)} sub="平均每一顿" />
-        <KpiCard icon={<Users size={14} />} label="人均实付" value={formatYuan(stats.avgPerPersonCents)} sub="按人数平摊" />
-      </div>
+      {/* 年度总览 + 顿均/人均：金额只在总览出现一次；空态不堆零值指标 */}
+      {!showEmptyHero && yearRecords.length > 0 && (
+        <>
+          <div style={{ marginBottom: 10 }}>
+            <AnnualSummaryCard
+              year={year}
+              seasonMode={seasonMode}
+              totalCount={stats.totalCount}
+              totalCents={stats.totalCents}
+              targetCount={stats.targetCount}
+              remainingCount={stats.remainingCount}
+              completionRate={stats.completionRate}
+              currentStreakWeeks={stats.currentStreakWeeks}
+              maxStreakWeeks={stats.maxStreakWeeks}
+              onEditGoal={() => setGoalEditorOpen(true)}
+            />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+            <KpiCard icon={<ReceiptText size={14} />} label="顿均消费" value={formatYuan(stats.avgPerMealCents)} sub="平均每一顿" />
+            <KpiCard icon={<Users size={14} />} label="人均实付" value={formatYuan(stats.avgPerPersonCents)} sub="按人数平摊" />
+          </div>
+        </>
+      )}
 
       {/* 预算执行小卡 */}
       {hasBudget && (
@@ -289,8 +270,8 @@ export function DashboardPage() {
             <div className="flex gap8" style={{ minWidth: 0 }}>
               <IconBubble><Wallet size={15} /></IconBubble>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>预算执行</div>
-                <div className="tiny" style={{ fontSize: 10.5, marginTop: 1 }}>量力而涮，开心最重要</div>
+                <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>预算执行</div>
+                <div className="tiny" style={{ fontSize: 12, marginTop: 1 }}>量力而涮，开心最重要</div>
               </div>
             </div>
             <button type="button" className="section-link" onClick={() => setGoalEditorOpen(true)} style={{ minHeight: 30, flexShrink: 0 }}>
@@ -321,7 +302,7 @@ export function DashboardPage() {
           <div className="card" style={{ padding: '16px 16px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
             <CalendarRange size={18} color="var(--brand)" style={{ flexShrink: 0, marginTop: 1 }} />
             <div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>火锅季视角（{year}-10-01 至 {year + 1}-03-31）</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>火锅季视角（{year}-10-01 至 {year + 1}-03-31）</div>
               <div className="tiny" style={{ marginTop: 4, lineHeight: 1.6 }}>火锅季跨年度统计，热力日历按自然年展示会漏掉次年 1–3 月，因此当前不显示日历；切回自然年或前往「记录」页查看全部火锅季记录。</div>
               <button type="button" className="section-link" style={{ marginTop: 6 }} onClick={() => jumpToRecords({})}>去记录页查看全部 <ArrowRight size={14} /></button>
             </div>
@@ -337,7 +318,7 @@ export function DashboardPage() {
       </div>
       <div className="card" style={{ padding: '14px 14px 12px' }}>
         {yearRecords.length === 0 && (
-          <div className="tiny" style={{ marginBottom: 8, fontSize: 11.5 }}>这一年还没有火锅足迹，先看看日历，或者去记下第一锅。</div>
+          <div className="tiny" style={{ marginBottom: 8, fontSize: 12 }}>这一年还没有火锅足迹，先看看日历，或者去记下第一锅。</div>
         )}
         <HeatmapGrid
           year={year}
@@ -347,7 +328,7 @@ export function DashboardPage() {
           onSelectDate={handleSelectDate}
           selectedDate={selectedDate || undefined}
         />
-        <div className="tiny" style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 4, fontSize: 11.5 }}>
+        <div className="tiny" style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 4, fontSize: 12 }}>
           <Info size={12} style={{ flexShrink: 0 }} /> 点击日期格子，查看当天的火锅记录
         </div>
         {selectedDate && (
@@ -355,9 +336,9 @@ export function DashboardPage() {
             <div className="flex between" style={{ gap: 8, alignItems: 'flex-start' }}>
               <div style={{ minWidth: 0 }}>
                 <div className="flex" style={{ gap: 6, flexWrap: 'wrap' }}>
-                  <span className="num" style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text)' }}>{selectedDate}</span>
-                  <span style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-3)' }}>{weekdayLabel(selectedDate)}</span>
-                  {dayCount > 0 && <span className="pill" style={{ background: 'var(--brand)', color: '#fff', fontSize: 10.5 }}>{dayCount} 顿</span>}
+                  <span className="date" style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>{formatFullChineseDate(selectedDate)}</span>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-3)' }}>{weekdayLabel(selectedDate)}</span>
+                  {dayCount > 0 && <span className="pill" style={{ background: 'var(--brand-fill)', color: '#fff' }}>{dayCount} 顿</span>}
                 </div>
                 <div className="tiny" style={{ marginTop: 3 }}>{dayCount > 0 ? '这天一共涮了 ' + dayCount + ' 顿，热气腾腾' : '这天没有火锅记录，换个格子看看'}</div>
               </div>
@@ -403,10 +384,10 @@ export function DashboardPage() {
           }}
         />
         <div className="flex between" style={{ gap: 8, marginTop: 4, padding: '0 4px', flexWrap: 'wrap' }}>
-          <span className="tiny" style={{ fontSize: 11.5 }}>
-            全年合计 <b className="num" style={{ color: 'var(--text)' }}>{stats.totalCount}</b> 顿 · <b className="num" style={{ color: 'var(--text)' }}>{formatYuan(stats.totalCents)}</b>
+          <span className="tiny">
+            全年合计 <b className="num" style={{ color: 'var(--text)' }}>{stats.totalCount}</b> 顿
           </span>
-          <span className="tiny" style={{ fontSize: 11.5, whiteSpace: 'nowrap' }}>点柱子查看当月记录</span>
+          <span className="tiny" style={{ whiteSpace: 'nowrap' }}>点柱子查看当月记录</span>
         </div>
       </div>
 
@@ -421,8 +402,8 @@ export function DashboardPage() {
         <div className="flex gap8" style={{ marginBottom: 6 }}>
           <IconBubble><Soup size={15} /></IconBubble>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>锅底图鉴 TOP5</div>
-            <div className="tiny" style={{ fontSize: 10.5, marginTop: 1 }}>{brothItems.length > 0 ? '今年涮得最多的锅底，点一行看对应记录' : '常见的锅底先摆上桌，等你来点亮'}</div>
+            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>锅底图鉴 TOP5</div>
+            <div className="tiny" style={{ fontSize: 12, marginTop: 1 }}>{brothItems.length > 0 ? '今年涮得最多的锅底，点一行看对应记录' : '常见的锅底先摆上桌，等你来点亮'}</div>
           </div>
         </div>
         {brothItems.length > 0 ? (
@@ -443,15 +424,15 @@ export function DashboardPage() {
                     <span style={{ width: 9, height: 9, borderRadius: '50%', background: color, boxShadow: '0 0 0 3px ' + color + '22', flexShrink: 0 }} />
                     <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</span>
                     {idx === 0 && (
-                      <span className="pill" style={{ background: 'var(--brand-soft)', color: 'var(--brand)', fontSize: 10, padding: '1px 6px', flexShrink: 0 }}>最爱</span>
+                      <span className="pill" style={{ background: 'var(--brand-soft)', color: 'var(--brand)', fontSize: 12, padding: '1px 6px', flexShrink: 0 }}>最爱</span>
                     )}
                   </div>
-                  <span className="num" style={{ fontSize: 13, color: 'var(--text-2)', fontWeight: 700, flexShrink: 0, whiteSpace: 'nowrap' }}>
+                  <span className="num" style={{ fontSize: 13, color: 'var(--text-2)', fontWeight: 600, flexShrink: 0, whiteSpace: 'nowrap' }}>
                     {item.count} 顿 <span style={{ color: 'var(--text-3)', fontWeight: 500 }}>· {percent}%</span>
                   </span>
                 </div>
                 <div style={{ height: 7, borderRadius: 99, background: 'var(--surface-muted)', marginTop: 7, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: width + '%', borderRadius: 99, background: 'linear-gradient(90deg, ' + color + 'B3, ' + color + ')', transition: 'width 0.5s ease' }} />
+                  <div style={{ height: '100%', width: width + '%', borderRadius: 99, background: color, transition: 'width 0.5s ease' }} />
                 </div>
               </button>
             );
@@ -461,12 +442,12 @@ export function DashboardPage() {
             {previewBroths.map((b) => (
               <div key={b.key} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 0' }}>
                 <span style={{ width: 9, height: 9, borderRadius: '50%', background: b.color, opacity: 0.6, flexShrink: 0 }} />
-                <span style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-2)', flexShrink: 0 }}>{b.name}</span>
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-2)', flexShrink: 0 }}>{b.name}</span>
                 <span style={{ flex: 1, height: 6, borderRadius: 99, background: 'var(--surface-muted)', marginLeft: 4 }} />
-                <span className="tiny" style={{ fontSize: 11, flexShrink: 0 }}>待解锁</span>
+                <span className="tiny" style={{ fontSize: 12, flexShrink: 0 }}>待解锁</span>
               </div>
             ))}
-            <div className="tiny" style={{ padding: '2px 0 8px', fontSize: 11.5 }}>记下第一锅，你的锅底图鉴就会亮起来。</div>
+            <div className="tiny" style={{ padding: '2px 0 8px', fontSize: 12 }}>记下第一锅，你的锅底图鉴就会亮起来。</div>
           </div>
         )}
       </div>
@@ -476,8 +457,8 @@ export function DashboardPage() {
         <div className="flex gap8" style={{ marginBottom: 10 }}>
           <IconBubble><Flame size={15} /></IconBubble>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>辣度偏好</div>
-            <div className="tiny" style={{ fontSize: 10.5, marginTop: 1 }}>{stats.totalCount > 0 ? '五档辣度里，最常选的是「' + topSpicy.label + '」' : '不辣到特辣，你属于哪一档？'}</div>
+            <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>辣度偏好</div>
+            <div className="tiny" style={{ fontSize: 12, marginTop: 1 }}>{stats.totalCount > 0 ? '五档辣度里，最常选的是「' + topSpicy.label + '」' : '不辣到特辣，你属于哪一档？'}</div>
           </div>
         </div>
         <div className="flex" style={{ gap: 10, alignItems: 'center' }}>
@@ -505,15 +486,15 @@ export function DashboardPage() {
                   <span style={{ flex: 1, minWidth: 8, height: 5, borderRadius: 99, background: 'var(--surface-muted)', overflow: 'hidden' }}>
                     <span style={{ display: 'block', height: '100%', width: s.percent + '%', background: color, borderRadius: 99 }} />
                   </span>
-                  <span className="num" style={{ fontSize: 11.5, color: 'var(--text-2)', whiteSpace: 'nowrap', flexShrink: 0 }}>{s.count} 顿</span>
-                  <span className="num" style={{ fontSize: 11.5, color: 'var(--text-3)', width: 32, textAlign: 'right', flexShrink: 0 }}>{s.percent}%</span>
+                  <span className="num" style={{ fontSize: 12, color: 'var(--text-2)', whiteSpace: 'nowrap', flexShrink: 0 }}>{s.count} 顿</span>
+                  <span className="num" style={{ fontSize: 12, color: 'var(--text-3)', width: 32, textAlign: 'right', flexShrink: 0 }}>{s.percent}%</span>
                 </button>
               );
             })}
           </div>
         </div>
         {stats.totalCount === 0 && (
-          <div className="tiny" style={{ marginTop: 8, fontSize: 11.5 }}>还没有辣度数据，记下第一锅就能看到你的口味分布。</div>
+          <div className="tiny" style={{ marginTop: 8, fontSize: 12 }}>还没有辣度数据，记下第一锅就能看到你的口味分布。</div>
         )}
       </div>
 
@@ -522,7 +503,7 @@ export function DashboardPage() {
         <>
           <div className="section-header">
             <h2 className="section-title">最近开涮</h2>
-            <span className="tiny">最近 3 顿 · 共 {yearRecords.length} 条</span>
+            <span className="tiny">最近 3 顿 · 共 {yearRecords.length} 顿</span>
           </div>
           {recentRecords.map((r, idx) => (
             <div key={r.id} style={{ marginTop: idx === 0 ? 0 : 10 }}>
@@ -532,7 +513,7 @@ export function DashboardPage() {
           <button
             type="button"
             onClick={() => jumpToRecords({})}
-            style={{ width: '100%', marginTop: 10, minHeight: 44, borderRadius: 14, background: 'var(--card)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, color: 'var(--brand)', fontWeight: 700, fontSize: 13.5, boxShadow: 'var(--shadow-card)' }}
+            style={{ width: '100%', marginTop: 10, minHeight: 44, borderRadius: 14, background: 'var(--card)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, color: 'var(--brand)', fontWeight: 600, fontSize: 13, boxShadow: 'var(--shadow-card)' }}
           >
             查看全部 {yearRecords.length} 条 <ArrowRight size={15} />
           </button>
@@ -542,36 +523,34 @@ export function DashboardPage() {
       {/* 徽章墙预览 */}
       <div className="section-header">
         <h2 className="section-title">徽章墙</h2>
-        <button type="button" className="section-link" onClick={() => setTab('profile')} style={{ minHeight: 30 }}>
+        <button type="button" className="section-link" onClick={() => setTab('profile')}>
           全部徽章 <ChevronRight size={14} />
         </button>
       </div>
-      <div className="card" style={{ padding: '14px 12px 12px' }}>
-        <div className="flex between" style={{ gap: 8, marginBottom: 12, padding: '0 4px' }}>
+      <div className="card" style={{ padding: '14px 14px 12px' }}>
+        <div className="flex between" style={{ gap: 8, marginBottom: 10, padding: '0 2px' }}>
           <div className="flex gap8" style={{ minWidth: 0 }}>
-            <Trophy size={15} color="var(--brand)" style={{ flexShrink: 0 }} />
-            <span style={{ fontSize: 12.5, color: 'var(--text-2)', fontWeight: 600 }}>
-              今年已解锁 <span className="num" style={{ color: 'var(--brand)', fontWeight: 800 }}>{unlockedCount}</span> / {BADGES.length} 枚徽章
+            <Trophy size={15} style={{ color: 'var(--text-3)', flexShrink: 0 }} />
+            <span style={{ fontSize: 13, color: 'var(--text-2)' }}>
+              今年已点亮 <b className="num" style={{ color: 'var(--text)', fontWeight: 600 }}>{unlockedCount}</b> / {BADGES.length} 枚徽章
             </span>
           </div>
-          <div style={{ width: 64, height: 6, borderRadius: 99, background: 'var(--surface-muted)', overflow: 'hidden', flexShrink: 0 }}>
-            <div style={{ width: Math.round((unlockedCount / Math.max(1, BADGES.length)) * 100) + '%', height: '100%', borderRadius: 99, background: 'linear-gradient(90deg, #F2B84B, var(--brand))', transition: 'width 0.5s ease' }} />
+          <div style={{ width: 64, height: 5, borderRadius: 99, background: 'var(--surface-muted)', overflow: 'hidden', flexShrink: 0 }}>
+            <div style={{ width: Math.round((unlockedCount / Math.max(1, BADGES.length)) * 100) + '%', height: '100%', borderRadius: 99, background: 'var(--brand-fill)' }} />
           </div>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
+        <div className="badge-preview-grid">
           {badgePreview.map((badge) => {
             const unlocked = unlockedSet.has(badge.id);
             return (
               <div
                 key={badge.id}
+                className={'badge-preview-tile' + (unlocked ? '' : ' is-locked')}
                 title={badge.name + '：' + badge.desc + (unlocked ? '（已解锁）' : '（未解锁）')}
                 aria-label={badge.name + '，' + (unlocked ? '已解锁' : '未解锁')}
-                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 5, padding: '10px 5px 9px', borderRadius: 16, background: 'var(--surface-muted)', minWidth: 0 }}
               >
                 <BadgeMedallion badgeId={badge.id} unlocked={unlocked} size={50} />
-                <div style={{ fontSize: 12, fontWeight: 700, color: unlocked ? 'var(--text)' : 'var(--text-2)', lineHeight: 1.3, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{badge.name}</div>
-                <div style={{ fontSize: 10, color: 'var(--text-3)', lineHeight: 1.35, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', minHeight: 27, maxWidth: '100%' }}>{badge.desc}</div>
-                <span className="pill" style={{ fontSize: 9.5, padding: '1px 6px', background: unlocked ? 'var(--brand-soft)' : 'transparent', color: unlocked ? 'var(--brand)' : 'var(--text-3)', border: unlocked ? '1px solid transparent' : '1px solid var(--border-strong)' }}>{unlocked ? '已解锁' : '未解锁'}</span>
+                <div className="badge-preview-name">{badge.name}</div>
               </div>
             );
           })}
@@ -580,7 +559,7 @@ export function DashboardPage() {
 
       {/* 年份选择 Sheet */}
       <Sheet open={yearSheetOpen} onClose={() => setYearSheetOpen(false)} title="切换年份">
-        <p className="tiny" style={{ fontSize: 12.5, lineHeight: 1.65, marginBottom: 12 }}>
+        <p className="tiny" style={{ fontSize: 13, lineHeight: 1.65, marginBottom: 12 }}>
           每个年份的火锅手账互相独立，选择要查看的年份。
         </p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
@@ -597,15 +576,15 @@ export function DashboardPage() {
                 onClick={() => { void setSelectedYear(y); setYearSheetOpen(false); }}
                 style={{ flexDirection: 'column', justifyContent: 'center', gap: 2, padding: '10px 0', minHeight: 62, borderRadius: 16 }}
               >
-                <span className="num" style={{ fontWeight: 800, fontSize: 16, lineHeight: 1.2 }}>{y}</span>
-                <span style={{ fontSize: 10.5, fontWeight: 500, opacity: active ? 0.9 : 0.75 }}>{count > 0 ? count + ' 顿' : '暂无记录'}</span>
+                <span className="num" style={{ fontWeight: 600, fontSize: 16, lineHeight: 1.2 }}>{y}</span>
+                <span style={{ fontSize: 12, fontWeight: 500, opacity: active ? 0.9 : 0.75 }}>{count > 0 ? count + ' 顿' : '暂无记录'}</span>
               </button>
             );
           })}
         </div>
         <div className="flex" style={{ marginTop: 14, gap: 6, alignItems: 'flex-start' }}>
           <Info size={13} color="var(--text-3)" style={{ marginTop: 2, flexShrink: 0 }} />
-          <span className="tiny" style={{ fontSize: 11.5, lineHeight: 1.55 }}>
+          <span className="tiny" style={{ fontSize: 12, lineHeight: 1.55 }}>
             年份范围 2025–{Math.max(2030, currentYear + 2)}，有火锅记录的年份也会自动出现在这里。
           </span>
         </div>

@@ -39,7 +39,9 @@ await page.route('https://openrouter.ai/api/v1/chat/completions', async route =>
 await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 120000 });
 await page.waitForSelector('[data-testid="fab-add"]', { timeout: 30000 });
 const title = await page.title();
-await page.waitForSelector('[data-testid="annual-summary-card"]', { timeout: 20000 });
+await page.waitForSelector('.large-title', { timeout: 20000 });
+// 空账本首屏展示引导而不是 0 值指标卡；记下第一锅后年度总览才出现
+const emptyHeroVisible = await page.getByText('今年第一锅，准备什么时候开涮？').first().isVisible().catch(() => false);
 const bodyTop = await page.textContent('body');
 const noKpiText = !/KPI|52\s*顿|52 顿|打卡墙|每周一锅/.test(bodyTop || '');
 await page.screenshot({ path: 'screenshots/github-pages-live.png' });
@@ -67,6 +69,7 @@ await page.reload({ waitUntil: 'domcontentloaded', timeout: 120000 });
 await page.waitForSelector('[data-testid="fab-add"]', { timeout: 30000 });
 const bodyAfterReload = await page.textContent('body');
 const persisted = bodyAfterReload.includes('Pages线上火锅测试');
+const hasSummaryAfterRecord = await page.locator('[data-testid="annual-summary-card"]').isVisible().catch(() => false);
 
 // 在 GitHub Pages 上配置 Qwen Key（应默认关闭同源代理）
 await page.getByTestId('tab-profile').click();
@@ -94,5 +97,5 @@ const bodyFinal = await page.textContent('body');
 const aiSaved = bodyFinal.includes('线上直连识别火锅');
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-console.log(JSON.stringify({ title, noKpiText, swScope, persisted, providerLabel, modelValue, apiProxyCalls, aiDirectUrl, aiRequestModel, aiAuthHeader, aiSaved, overflow, pageErrors, consoleErrors: consoleErrors.slice(0, 5) }, null, 2));
+console.log(JSON.stringify({ title, noKpiText, emptyHeroVisible, hasSummaryAfterRecord, swScope, persisted, providerLabel, modelValue, apiProxyCalls, aiDirectUrl, aiRequestModel, aiAuthHeader, aiSaved, overflow, pageErrors, consoleErrors: consoleErrors.slice(0, 5) }, null, 2));
 await browser.close();

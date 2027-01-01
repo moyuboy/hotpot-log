@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Search, X, ChevronLeft, ChevronRight, CalendarDays, List, Pencil, Trash2, Plus, RotateCcw, SearchX, Soup, Sparkles,
+  Search, X, ChevronLeft, ChevronRight, CalendarDays, List, Pencil, Trash2, Plus, RotateCcw, SearchX, Soup, SlidersHorizontal,
 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import type { RecordFilterState } from '../store/useAppStore';
 import { RecordCard } from '../components/RecordCard';
 import { ActionSheet } from '../components/Overlay';
+import { DemoBanner } from '../components/DemoBanner';
 import { HotpotIllustration } from '../components/Artwork';
 import { BROTHS, SCENE_LABELS, SPICY_LABELS, brothLabel, ingredientLabel } from '../domain/constants';
-import { formatChineseDate, todayString, weekdayLabel } from '../domain/date';
+import { formatChineseDate, formatFullChineseDate, todayString, weekdayLabel } from '../domain/date';
 import { formatYuan } from '../domain/money';
 import type { HotpotRecord, SceneType, SpicyLevel } from '../domain/types';
 
@@ -56,9 +57,9 @@ function matchesQueryAndFacets(r: HotpotRecord, filter: RecordFilterState): bool
 
 function FilterChipRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex" style={{ gap: 6, alignItems: 'center' }}>
-      <span style={{ width: 30, flexShrink: 0, fontSize: 12, fontWeight: 700, color: 'var(--text-3)' }}>{label}</span>
-      <div className="chip-scroll" style={{ flex: 1, minWidth: 0, gap: 6, paddingBottom: 2 }}>{children}</div>
+    <div className="records-filter-row">
+      <span className="records-filter-label">{label}</span>
+      <div className="records-filter-options">{children}</div>
     </div>
   );
 }
@@ -183,7 +184,7 @@ function SwipeableRow({ record, photos, open, onOpenChange, onCardTap, onEdit, o
           tabIndex={open ? 0 : -1}
           aria-label={'编辑 ' + (record.shopName || '这顿火锅')}
           onClick={onEdit}
-          style={{ flex: 1, background: '#F2B84B', color: '#4A2E06', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 12.5, fontWeight: 700, minHeight: 44, transform: 'none' }}
+          style={{ flex: 1, background: 'var(--surface-muted-2)', color: 'var(--text)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 13, fontWeight: 600, minHeight: 44, transform: 'none' }}
         >
           <Pencil size={18} />
           编辑
@@ -193,7 +194,7 @@ function SwipeableRow({ record, photos, open, onOpenChange, onCardTap, onEdit, o
           tabIndex={open ? 0 : -1}
           aria-label={'删除 ' + (record.shopName || '这顿火锅')}
           onClick={onDelete}
-          style={{ flex: 1, background: '#D93025', color: '#FFFFFF', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 12.5, fontWeight: 700, minHeight: 44, transform: 'none' }}
+          style={{ flex: 1, background: 'var(--danger)', color: '#FFFFFF', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4, fontSize: 13, fontWeight: 600, minHeight: 44, transform: 'none' }}
         >
           <Trash2 size={18} />
           删除
@@ -239,6 +240,7 @@ export function RecordsPage() {
   const [yearScope, setYearScope] = useState<YearScope>('selected');
   const [openRowId, setOpenRowId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<HotpotRecord | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [calMonth, setCalMonth] = useState<string>(() => {
     if (filter.month) return filter.month;
@@ -289,6 +291,8 @@ export function RecordsPage() {
     () => (previewingSample ? records : records.filter(r => !r.isSample)),
     [records, previewingSample]
   );
+
+  const sampleCount = useMemo(() => records.filter(rec => rec.isSample).length, [records]);
 
   const pinnedYear = useMemo<number | null>(() => {
     if (filter.date) {
@@ -354,7 +358,7 @@ export function RecordsPage() {
       const key = r.date.slice(0, 7);
       let g = map.get(key);
       if (!g) {
-        g = { monthKey: key, label: Number(key.slice(0, 4)) + '年' + Number(key.slice(5, 7)) + '月', items: [], totalCents: 0 };
+        g = { monthKey: key, label: Number(key.slice(0, 4)) + ' 年 ' + Number(key.slice(5, 7)) + ' 月', items: [], totalCents: 0 };
         map.set(key, g);
       }
       g.items.push(r);
@@ -489,7 +493,7 @@ export function RecordsPage() {
       <div style={{ width: 76, height: 76, borderRadius: '50%', background: 'var(--brand-soft)', color: 'var(--brand)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <SearchX size={34} />
       </div>
-      <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', marginTop: 14 }}>
+      <div style={{ fontSize: 17, fontWeight: 600, color: 'var(--text)', marginTop: 14 }}>
         {yearOnlyEmpty ? '这一年还没有火锅记录' : '没有找到符合条件的火锅'}
       </div>
       <div style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 6, lineHeight: 1.6, maxWidth: 280 }}>
@@ -498,7 +502,7 @@ export function RecordsPage() {
       <div className="flex gap8" style={{ marginTop: 16, flexWrap: 'wrap', justifyContent: 'center' }}>
         {yearOnlyEmpty ? (
           <>
-            <button type="button" className="btn-primary" onClick={handleShowAllYearsAndClear} style={{ minHeight: 44, padding: '0 20px', fontSize: 14.5 }}>
+            <button type="button" className="btn-primary" onClick={handleShowAllYearsAndClear} style={{ minHeight: 44, padding: '0 20px', fontSize: 15 }}>
               查看全部年份
             </button>
             <button type="button" className="btn-secondary" onClick={() => openNewRecord()} style={{ minHeight: 44 }}>
@@ -507,7 +511,7 @@ export function RecordsPage() {
           </>
         ) : (
           <>
-            <button type="button" className="btn-primary" onClick={handleClearFilters} style={{ minHeight: 44, padding: '0 20px', fontSize: 14.5 }}>
+            <button type="button" className="btn-primary" onClick={handleClearFilters} style={{ minHeight: 44, padding: '0 20px', fontSize: 15 }}>
               <RotateCcw size={15} /> 清除筛选
             </button>
             <button type="button" className="btn-secondary" onClick={() => openNewRecord()} style={{ minHeight: 44 }}>
@@ -522,185 +526,172 @@ export function RecordsPage() {
   return (
     <div className="page-body">
       {/* Large Title */}
-      <div className="large-title-row" style={{ alignItems: 'flex-end', gap: 10 }}>
+      <div className="large-title-row">
         <div style={{ minWidth: 0 }}>
-          <h1 className="large-title" style={{ margin: 0 }}>火锅记录</h1>
+          <h1 className="large-title">火锅记录</h1>
           <div className="subtitle">
-            {yearPartLabel} · 共 {scopeRecords.length} 条记录
-            {filterDirty ? ' · 筛选后 ' + filtered.length + ' 条' : ''}
+            {yearPartLabel} · 共 <span className="num">{scopeRecords.length}</span> 条记录
+            {filterDirty && scopeRecords.length > 0 ? ' · 筛选后 ' + filtered.length + ' 条' : ''}
           </div>
         </div>
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="记一锅"
-          onClick={() => openNewRecord()}
-          style={{ width: 42, height: 42, flexShrink: 0, marginBottom: 2 }}
-        >
-          <Plus size={20} />
-        </button>
       </div>
 
-      {/* 示例预览横幅 */}
-      {previewingSample && (
-        <div
-          className="card"
-          style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', marginBottom: 12, borderRadius: 18, background: 'rgba(242, 184, 75, 0.16)', borderColor: 'rgba(242, 184, 75, 0.36)' }}
-        >
-          <Sparkles size={18} color="#C98A1B" style={{ flexShrink: 0 }} />
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)' }}>当前包含示例账本预览数据</div>
-            <div style={{ fontSize: 11.5, color: 'var(--text-2)', marginTop: 2 }}>示例记录带「示例」角标，退出后不会进入正式统计</div>
-          </div>
-          <button
-            type="button"
-            onClick={() => { setOpenRowId(null); disableSamplePreview(); }}
-            className="chip"
-            style={{ flexShrink: 0, background: 'var(--card-solid)', color: 'var(--brand)', border: '1px solid var(--brand-soft-strong)', minHeight: 34, padding: '4px 11px', fontSize: 12.5 }}
-          >
-            退出预览
-          </button>
-        </div>
+      {previewingSample && visibleRecords.length > 0 && (
+        <DemoBanner count={sampleCount} onExit={() => { setOpenRowId(null); disableSamplePreview(); }} />
       )}
 
-      {/* 年份筛选 + 清除筛选 */}
-      <div className="flex gap8" style={{ marginBottom: 12, alignItems: 'center' }}>
-        <div className="chip-scroll" style={{ flex: 1, minWidth: 0, paddingBottom: 2 }}>
-          <button
-            type="button"
-            className={'chip' + (pinnedYear === null && yearScope === 'all' ? ' active-solid' : '')}
-            onClick={handleAllYearsChip}
-          >
-            全部年份
-          </button>
-          {yearOptions.map(y => {
-            const active = pinnedYear !== null
-              ? pinnedYear === y
-              : yearScope === 'all'
-                ? false
-                : yearScope === 'selected'
-                  ? settings.selectedYear === y
-                  : yearScope === y;
-            return (
+      {visibleRecords.length > 0 && (
+        <>
+          {/* 年份切换 */}
+          <div className="flex gap8" style={{ marginBottom: 10, alignItems: 'center' }}>
+            <div className="chip-scroll" style={{ flex: 1, minWidth: 0 }}>
               <button
-                key={y}
                 type="button"
-                className={'chip' + (active ? ' active-solid' : '')}
-                onClick={() => handlePickYear(y)}
+                className={'chip chip-sm' + (pinnedYear === null && yearScope === 'all' ? ' active-solid' : '')}
+                onClick={handleAllYearsChip}
               >
-                {y}
+                全部年份
               </button>
-            );
-          })}
-        </div>
-        {activeFilterCount > 0 && (
-          <button
-            type="button"
-            onClick={handleClearFilters}
-            className="chip"
-            style={{ flexShrink: 0, color: 'var(--brand)', background: 'var(--brand-soft)', border: '1px solid var(--brand-soft-strong)', minHeight: 34, padding: '4px 10px', fontSize: 12 }}
-          >
-            <RotateCcw size={12} />
-            清除筛选 ({activeFilterCount})
-          </button>
-        )}
-      </div>
+              {yearOptions.map(y => {
+                const active = pinnedYear !== null
+                  ? pinnedYear === y
+                  : yearScope === 'all'
+                    ? false
+                    : yearScope === 'selected'
+                      ? settings.selectedYear === y
+                      : yearScope === y;
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    className={'chip chip-sm' + (active ? ' active-solid' : '')}
+                    onClick={() => handlePickYear(y)}
+                  >
+                    {y}
+                  </button>
+                );
+              })}
+            </div>
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="chip chip-sm"
+                style={{ flexShrink: 0, color: 'var(--brand)', background: 'var(--brand-soft)', border: '1px solid var(--brand-soft-strong)' }}
+              >
+                <RotateCcw size={12} /> 清除
+              </button>
+            )}
+          </div>
 
-      {/* 搜索、视图切换与筛选胶囊 */}
-      <div className="card" style={{ padding: '12px 12px 8px', borderRadius: 20, marginBottom: 12 }}>
-        <div style={{ position: 'relative' }}>
-          <Search size={17} color="var(--text-3)" style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
-          <input
-            className="input"
-            type="text"
-            inputMode="search"
-            autoComplete="off"
-            enterKeyHint="search"
-            placeholder="搜索店名、锅底、涮菜、同行人"
-            aria-label="搜索火锅记录"
-            value={filter.query}
-            onChange={(e) => setFilter({ query: e.target.value })}
-            style={{ paddingLeft: 36, paddingRight: 38, minHeight: 42, height: 42, borderRadius: 13, WebkitAppearance: 'none' }}
-          />
-          {filter.query !== '' && (
+          {/* 搜索 + 折叠筛选工具条 */}
+          <div className="records-toolbar">
+            <div className="records-search">
+              <Search size={16} className="records-search-icon" />
+              <input
+                className="input"
+                type="text"
+                inputMode="search"
+                autoComplete="off"
+                enterKeyHint="search"
+                placeholder="搜索店名、锅底、涮菜"
+                aria-label="搜索火锅记录"
+                value={filter.query}
+                onChange={(e) => setFilter({ query: e.target.value })}
+                style={{ paddingLeft: 36, paddingRight: 38, height: 42, minHeight: 42, WebkitAppearance: 'none' }}
+              />
+              {filter.query !== '' && (
+                <button type="button" aria-label="清空搜索" onClick={() => setFilter({ query: '' })} className="records-search-clear">
+                  <X size={15} />
+                </button>
+              )}
+            </div>
             <button
               type="button"
-              aria-label="清空搜索"
-              onClick={() => setFilter({ query: '' })}
-              style={{ position: 'absolute', right: 5, top: '50%', transform: 'translateY(-50%)', width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-3)', borderRadius: '50%' }}
+              className={'records-filter-toggle' + (filtersOpen || activeFilterCount > 0 ? ' has-active' : '')}
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen(v => !v)}
             >
-              <X size={15} />
+              <SlidersHorizontal size={14} /> 筛选
+              {activeFilterCount > 0 && <span className="records-filter-badge">{activeFilterCount}</span>}
             </button>
+          </div>
+
+          <div className="flex between" style={{ gap: 10, marginBottom: 12 }}>
+            <div className="seg-control" role="tablist" aria-label="记录视图" style={{ flex: 1, maxWidth: 220 }}>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'timeline'}
+                className={'seg-btn' + (view === 'timeline' ? ' active' : '')}
+                onClick={() => { setView('timeline'); setOpenRowId(null); }}
+              >
+                <List size={14} /> 时间线
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={view === 'calendar'}
+                className={'seg-btn' + (view === 'calendar' ? ' active' : '')}
+                onClick={() => { setView('calendar'); setOpenRowId(null); }}
+              >
+                <CalendarDays size={14} /> 月历
+              </button>
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-3)', whiteSpace: 'nowrap' }}>
+              {effectiveYear === 'all' ? '全部年份' : effectiveYear + ' 年'} · <span className="num" style={{ color: 'var(--text-2)', fontWeight: 600 }}>{filtered.length}</span> 条
+            </div>
+          </div>
+
+          {filtersOpen && (
+            <div className="records-filter-panel">
+              <FilterChipRow label="锅底">
+                <button type="button" className={'chip chip-sm' + (!filter.broth ? ' active' : '')} onClick={() => setFilter({ broth: '' })}>全部</button>
+                {BROTHS.slice(0, 10).map(b => (
+                  <button
+                    key={b.key}
+                    type="button"
+                    className={'chip chip-sm' + (filter.broth === b.key ? ' active' : '')}
+                    onClick={() => setFilter({ broth: filter.broth === b.key ? '' : b.key })}
+                  >
+                    <span style={{ width: 7, height: 7, borderRadius: '50%', background: b.color, flexShrink: 0 }} />
+                    {b.name}
+                  </button>
+                ))}
+              </FilterChipRow>
+              <FilterChipRow label="辣度">
+                {([0, 1, 2, 3, 4] as SpicyLevel[]).map(level => (
+                  <button
+                    key={level}
+                    type="button"
+                    className={'chip chip-sm' + (filter.spicy === level ? ' active' : '')}
+                    onClick={() => setFilter({ spicy: filter.spicy === level ? null : level })}
+                  >
+                    {SPICY_LABELS[level]}
+                  </button>
+                ))}
+              </FilterChipRow>
+              <FilterChipRow label="场景">
+                {SCENE_KEYS.map(key => (
+                  <button
+                    key={key}
+                    type="button"
+                    className={'chip chip-sm' + (filter.scene === key ? ' active' : '')}
+                    onClick={() => setFilter({ scene: filter.scene === key ? '' : key })}
+                  >
+                    {SCENE_SHORT[key]}
+                  </button>
+                ))}
+              </FilterChipRow>
+              {activeFilterCount > 0 && (
+                <button type="button" onClick={handleClearFilters} className="btn-secondary btn-sm" style={{ width: '100%', marginTop: 8 }}>
+                  <RotateCcw size={13} /> 清除筛选（{activeFilterCount}）
+                </button>
+              )}
+            </div>
           )}
-        </div>
-
-        <div className="flex between" style={{ marginTop: 10, gap: 10 }}>
-          <div className="seg-control" style={{ flex: 1, maxWidth: 224 }}>
-            <button
-              type="button"
-              className={'seg-btn' + (view === 'timeline' ? ' active' : '')}
-              onClick={() => { setView('timeline'); setOpenRowId(null); }}
-              style={{ minHeight: 36 }}
-            >
-              <List size={14} />
-              时间线
-            </button>
-            <button
-              type="button"
-              className={'seg-btn' + (view === 'calendar' ? ' active' : '')}
-              onClick={() => { setView('calendar'); setOpenRowId(null); }}
-              style={{ minHeight: 36 }}
-            >
-              <CalendarDays size={14} />
-              月历
-            </button>
-          </div>
-          <div style={{ fontSize: 12.5, color: 'var(--text-2)', whiteSpace: 'nowrap' }}>
-            {effectiveYear === 'all' ? '全部年份' : effectiveYear + ' 年'} · <b className="num" style={{ color: 'var(--brand)' }}>{filtered.length}</b> 条
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
-          <FilterChipRow label="锅底">
-            <button type="button" className={'chip' + (!filter.broth ? ' active' : '')} onClick={() => setFilter({ broth: '' })}>全部</button>
-            {BROTHS.slice(0, 10).map(b => (
-              <button
-                key={b.key}
-                type="button"
-                className={'chip' + (filter.broth === b.key ? ' active' : '')}
-                onClick={() => setFilter({ broth: filter.broth === b.key ? '' : b.key })}
-              >
-                <span style={{ width: 8, height: 8, borderRadius: '50%', background: b.color, flexShrink: 0 }} />
-                {b.name}
-              </button>
-            ))}
-          </FilterChipRow>
-          <FilterChipRow label="辣度">
-            {([0, 1, 2, 3, 4] as SpicyLevel[]).map(level => (
-              <button
-                key={level}
-                type="button"
-                className={'chip' + (filter.spicy === level ? ' active' : '')}
-                onClick={() => setFilter({ spicy: filter.spicy === level ? null : level })}
-              >
-                {SPICY_LABELS[level]}
-              </button>
-            ))}
-          </FilterChipRow>
-          <FilterChipRow label="场景">
-            {SCENE_KEYS.map(key => (
-              <button
-                key={key}
-                type="button"
-                className={'chip' + (filter.scene === key ? ' active' : '')}
-                onClick={() => setFilter({ scene: filter.scene === key ? '' : key })}
-              >
-                {SCENE_SHORT[key]}
-              </button>
-            ))}
-          </FilterChipRow>
-        </div>
-      </div>
+        </>
+      )}
 
       {/* 食材 / 月份 / 日期 定位提示 */}
       {(filter.ingredient || filter.month || filter.date) && (
@@ -723,7 +714,7 @@ export function RecordsPage() {
           )}
           {filter.month && (
             <span className="chip active" style={{ cursor: 'default', gap: 5 }}>
-              月份 · {Number(filter.month.slice(0, 4))}年{Number(filter.month.slice(5, 7))}月
+              月份 · {Number(filter.month.slice(0, 4))} 年 {Number(filter.month.slice(5, 7))} 月
               <button
                 type="button"
                 aria-label="清除月份筛选"
@@ -736,7 +727,7 @@ export function RecordsPage() {
           )}
           {filter.date && (
             <span className="chip active" style={{ cursor: 'default', gap: 5 }}>
-              日期 · {filter.date}
+              日期 · {formatFullChineseDate(filter.date)}
               <button
                 type="button"
                 aria-label="清除日期筛选"
@@ -752,18 +743,16 @@ export function RecordsPage() {
 
       {/* 主体 */}
       {!loaded ? (
-        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-2)', fontSize: 13.5, padding: '18px 16px' }}>
+        <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--text-2)', fontSize: 13, padding: '18px 16px' }}>
           <Soup size={18} color="var(--brand)" />
           正在翻找火锅手账…
         </div>
       ) : visibleRecords.length === 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', padding: '26px 20px 22px' }}>
-          <HotpotIllustration size={176} variant="yuanyang" />
-          <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text)', marginTop: 8 }}>还没有火锅记录</div>
-          <div style={{ fontSize: 13.5, color: 'var(--text-2)', marginTop: 6, lineHeight: 1.6, maxWidth: 270 }}>
-            第一锅的香气值得被记下来。记一笔，让这一年的火锅手账从这里开始。
-          </div>
-          <button type="button" className="btn-primary" onClick={() => openNewRecord()} style={{ marginTop: 18, minWidth: 170 }}>
+        <div className="empty-state" style={{ paddingTop: 18 }}>
+          <HotpotIllustration size={140} variant="yuanyang" />
+          <div className="empty-title">还没有火锅记录</div>
+          <div className="empty-desc">第一锅的香气值得被记下来。记一笔，让这一年的火锅手账从这里开始。</div>
+          <button type="button" className="btn-primary" onClick={() => openNewRecord()} style={{ marginTop: 18, minWidth: 168, minHeight: 46 }}>
             <Plus size={18} />
             记一锅
           </button>
@@ -779,7 +768,7 @@ export function RecordsPage() {
             {monthGroups.map(group => (
               <div key={group.monthKey} style={{ marginBottom: 18 }}>
                 <div className="flex between" style={{ padding: '0 4px', marginBottom: 8, gap: 8 }}>
-                  <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.1px' }}>{group.label}</h2>
+                  <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text)', letterSpacing: '-0.1px' }}>{group.label}</h2>
                   <span className="num" style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-3)', whiteSpace: 'nowrap' }}>
                     {group.items.length} 顿 · {formatYuan(group.totalCents)}
                   </span>
@@ -811,8 +800,8 @@ export function RecordsPage() {
                 <ChevronLeft size={19} />
               </button>
               <div style={{ textAlign: 'center' }}>
-                <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text)', letterSpacing: '-0.2px' }}>{calYear}年{calMonthNum}月</div>
-                <button type="button" onClick={goToThisMonth} style={{ fontSize: 11.5, color: 'var(--brand)', fontWeight: 700, minHeight: 24, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                <div className="date" style={{ fontSize: 18, fontWeight: 600, color: 'var(--text)', letterSpacing: '-0.2px' }}>{calYear} 年 {calMonthNum} 月</div>
+                <button type="button" onClick={goToThisMonth} style={{ fontSize: 12, color: 'var(--brand)', fontWeight: 600, minHeight: 24, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
                   <CalendarDays size={11} />
                   回到本月
                 </button>
@@ -828,7 +817,7 @@ export function RecordsPage() {
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', fontSize: 11.5, color: 'var(--text-3)', fontWeight: 600, marginBottom: 4 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', fontSize: 12, color: 'var(--text-3)', fontWeight: 600, marginBottom: 4 }}>
               {['一', '二', '三', '四', '五', '六', '日'].map(w => (
                 <div key={w} style={{ padding: '4px 0' }}>{w}</div>
               ))}
@@ -852,8 +841,8 @@ export function RecordsPage() {
                     style={{
                       position: 'relative', height: 46, width: '100%', borderRadius: 13, padding: 0, transform: 'none',
                       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
-                      background: selectedWithRecords ? 'var(--brand)' : isSelected ? 'var(--surface-muted-2)' : hasRecords ? 'var(--brand-soft)' : 'transparent',
-                      border: isToday && !selectedWithRecords ? '1.5px solid var(--brand)' : '1.5px solid transparent',
+                      background: selectedWithRecords ? 'var(--brand-fill)' : isSelected ? 'var(--surface-muted-2)' : hasRecords ? 'var(--brand-soft)' : 'transparent',
+                      border: isToday && !selectedWithRecords ? '1.5px solid var(--brand-fill)' : '1.5px solid transparent',
                       color: selectedWithRecords ? '#FFFFFF' : hasRecords ? 'var(--brand)' : 'var(--text-2)',
                     }}
                   >
@@ -862,7 +851,7 @@ export function RecordsPage() {
                       count > 1 ? (
                         <span
                           className="num"
-                          style={{ fontSize: 9.5, fontWeight: 800, lineHeight: 1, padding: '1px 5px', borderRadius: 999, background: selectedWithRecords ? 'rgba(255, 255, 255, 0.28)' : 'var(--brand)', color: '#FFFFFF' }}
+                          style={{ fontSize: 12, fontWeight: 600, lineHeight: 1, padding: '1px 4px', borderRadius: 999, background: selectedWithRecords ? 'rgba(255, 255, 255, 0.28)' : 'var(--brand-fill)', color: '#FFFFFF' }}
                         >
                           {count}顿
                         </span>
@@ -881,8 +870,8 @@ export function RecordsPage() {
           {/* 当月小结 */}
           <div className="card" style={{ marginTop: 12, padding: '12px 14px 12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 11.5, color: 'var(--text-3)', fontWeight: 700, letterSpacing: '0.3px' }}>{calYear}年{calMonthNum}月小结</div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', marginTop: 4, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 12, color: 'var(--text-3)', fontWeight: 600, letterSpacing: '0.3px' }}>{calYear} 年 {calMonthNum} 月小结</div>
+              <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', marginTop: 4, lineHeight: 1.5 }}>
                 吃了 <span className="num" style={{ color: 'var(--brand)', fontSize: 18 }}>{calendarRecords.length}</span> 顿
                 <span style={{ color: 'var(--text-3)', margin: '0 6px' }}>·</span>
                 消费 <span className="num">{formatYuan(monthTotalCents)}</span>
@@ -897,7 +886,7 @@ export function RecordsPage() {
           {selectedDay ? (
             <div style={{ marginTop: 16 }}>
               <div className="flex between" style={{ padding: '0 4px', marginBottom: 8, gap: 8 }}>
-                <h2 style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: 'var(--text)' }}>
+                <h2 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>
                   {formatChineseDate(selectedDay)} {weekdayLabel(selectedDay)} 的火锅
                 </h2>
                 <button
@@ -931,7 +920,7 @@ export function RecordsPage() {
         open={Boolean(deleteTarget)}
         title="删除这顿火锅？"
         message={deleteTarget
-          ? '「' + (deleteTarget.shopName || '未命名店铺') + '」' + deleteTarget.date + ' · ' + formatYuan(deleteTarget.amountCents) + '，删除后可在提示期间撤销。'
+          ? '「' + (deleteTarget.shopName || '未命名店铺') + '」' + formatFullChineseDate(deleteTarget.date) + ' · ' + formatYuan(deleteTarget.amountCents) + '，删除后可在提示期间撤销。'
           : undefined}
         actions={[{
           label: '删除记录',

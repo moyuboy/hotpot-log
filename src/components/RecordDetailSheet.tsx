@@ -9,7 +9,7 @@ import { StarRow, SpicyPeppers } from './Artwork';
 import { brothColor, brothLabel, ingredientLabel, SCENE_LABELS, SPICY_LABELS, INGREDIENT_GROUPS } from '../domain/constants';
 import { formatYuan } from '../domain/money';
 import { perCapitaOfRecord } from '../domain/stats';
-import { weekdayLabel } from '../domain/date';
+import { formatFullChineseDate, weekdayLabel } from '../domain/date';
 import type { PhotoEntry } from '../domain/types';
 
 const RATING_WORDS: Record<number, string> = {
@@ -27,7 +27,7 @@ for (const g of INGREDIENT_GROUPS) {
 
 // 不同食材分组用极浅的暖色底区分，统一保持文字可读
 const GROUP_TINTS: Record<string, string> = {
-  meat: 'rgba(226, 62, 34, 0.09)',
+  meat: 'var(--brand-soft)',
   offal: 'rgba(200, 64, 44, 0.10)',
   ball: 'rgba(242, 184, 75, 0.18)',
   seafood: 'rgba(64, 140, 180, 0.11)',
@@ -37,8 +37,7 @@ const GROUP_TINTS: Record<string, string> = {
 };
 
 function formatFullDate(date: string): string {
-  const [y, m, d] = date.split('-').map(Number);
-  return y + '年' + m + '月' + d + '日 ' + weekdayLabel(date);
+  return formatFullChineseDate(date) + ' ' + weekdayLabel(date);
 }
 
 function DetailSection({ title, icon, children, right }: {
@@ -50,7 +49,7 @@ function DetailSection({ title, icon, children, right }: {
   return (
     <section style={{ marginTop: 18 }}>
       <div className="flex between" style={{ marginBottom: 8 }}>
-        <h3 style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--text-3)', letterSpacing: '0.3px', margin: 0 }}>
+        <h3 style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--text-3)', letterSpacing: '0.3px', margin: 0 }}>
           {icon}
           {title}
         </h3>
@@ -152,7 +151,7 @@ export function RecordDetailSheet({ recordId }: { recordId: string | null }) {
       content: (
         <div className="flex" style={{ flexWrap: 'wrap', gap: 6 }}>
           {record.sauces.map((s, idx) => (
-            <span key={s + '-' + idx} className="pill" style={{ background: 'rgba(92, 138, 77, 0.12)', color: 'var(--text)', fontSize: 12.5, padding: '4px 10px', border: '1px solid rgba(92, 138, 77, 0.18)' }}>{s}</span>
+            <span key={s + '-' + idx} className="pill" style={{ background: 'rgba(92, 138, 77, 0.12)', color: 'var(--text)', fontSize: 13, padding: '4px 10px', border: '1px solid rgba(92, 138, 77, 0.18)' }}>{s}</span>
           ))}
         </div>
       ),
@@ -167,58 +166,58 @@ export function RecordDetailSheet({ recordId }: { recordId: string | null }) {
         open={open}
         onClose={closeDetail}
         title="火锅详情"
-        left={<button type="button" onClick={closeDetail} className="btn-danger-text" style={{ fontSize: 16, minHeight: 36 }}>关闭</button>}
-        right={<button type="button" onClick={() => openEditRecord(record.id)} className="btn-danger-text" style={{ fontSize: 16, minHeight: 36, fontWeight: 700 }}>编辑</button>}
+        left={<button type="button" onClick={closeDetail} className="sheet-cancel">关闭</button>}
+        right={<button type="button" onClick={() => openEditRecord(record.id)} style={{ color: 'var(--brand)', fontSize: 15, fontWeight: 600, minHeight: 44, padding: '0 4px' }}>编辑</button>}
       >
         {/* 日期、场景、AI 小标 */}
         <div className="flex" style={{ flexWrap: 'wrap', gap: 6 }}>
-          <span className="pill" style={{ background: 'var(--brand-soft)', color: 'var(--brand)', fontSize: 12.5, padding: '5px 11px' }}>
+          <span className="pill" style={{ background: 'var(--brand-soft)', color: 'var(--brand)', fontSize: 13, padding: '5px 11px' }}>
             <CalendarDays size={13} />
             {formatFullDate(record.date)}
           </span>
-          <span className="pill" style={{ background: 'var(--surface-muted)', color: 'var(--text-2)', fontSize: 12.5, padding: '5px 11px' }}>
+          <span className="pill" style={{ background: 'var(--surface-muted)', color: 'var(--text-2)', fontSize: 13, padding: '5px 11px' }}>
             {SCENE_LABELS[record.scene] || '堂食探店'}
           </span>
           {record.isSample && (
-            <span className="pill" style={{ background: 'rgba(242, 184, 75, 0.20)', color: '#9A6A12', fontSize: 12, padding: '5px 10px' }}>示例</span>
+            <span className="pill" style={{ background: 'var(--amber-soft)', color: 'var(--amber-ink)', fontSize: 12, padding: '5px 10px' }}>示例</span>
           )}
           {record.aiRecognized && (
             <span className="pill" style={{ background: 'var(--brand-soft)', color: 'var(--brand)', fontSize: 12, padding: '5px 10px' }}>
               <Sparkles size={12} />
-              Qwen AI 协助记录
+              AI 协助记录
             </span>
           )}
         </div>
 
         {/* 店名大字 */}
-        <h2 style={{ margin: '12px 0 0', fontSize: 26, lineHeight: 1.25, fontWeight: 800, letterSpacing: '-0.3px', color: 'var(--text)', wordBreak: 'break-word' }}>
+        <h2 style={{ margin: '12px 0 0', fontSize: 26, lineHeight: 1.25, fontWeight: 600, letterSpacing: '-0.3px', color: 'var(--text)', wordBreak: 'break-word' }}>
           {record.shopName || '未命名的一锅'}
         </h2>
 
         {/* 评分 */}
         <div className="flex gap8" style={{ marginTop: 10, flexWrap: 'wrap' }}>
           <StarRow value={record.rating} size={22} />
-          <span className="num" style={{ fontSize: 13, fontWeight: 800, color: 'var(--text-2)' }}>{record.rating}.0</span>
-          {ratingWord && <span style={{ fontSize: 12.5, color: 'var(--text-3)' }}>{ratingWord}</span>}
+          <span className="num" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-2)' }}>{record.rating}.0</span>
+          {ratingWord && <span style={{ fontSize: 13, color: 'var(--text-3)' }}>{ratingWord}</span>}
         </div>
 
         {/* 金额 Hero */}
         <div style={{
           display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10,
           marginTop: 14, padding: '14px 16px', borderRadius: 18,
-          background: 'linear-gradient(135deg, var(--brand-soft), rgba(242, 184, 75, 0.14))',
-          border: '1px solid var(--brand-soft-strong)',
+          background: 'var(--surface-muted)',
+          border: '1px solid var(--border)',
         }}>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 11.5, color: 'var(--text-2)', fontWeight: 600 }}>这一顿花了</div>
-            <div className="num" style={{ fontSize: 30, fontWeight: 800, color: 'var(--brand)', lineHeight: 1.15, marginTop: 3, whiteSpace: 'nowrap' }}>{formatYuan(record.amountCents)}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-2)', fontWeight: 600 }}>这一顿花了</div>
+            <div className="num" style={{ fontSize: 30, fontWeight: 600, color: 'var(--brand)', lineHeight: 1.15, marginTop: 3, whiteSpace: 'nowrap' }}>{formatYuan(record.amountCents)}</div>
           </div>
           <div style={{ textAlign: 'right', flexShrink: 0 }}>
             <div className="flex" style={{ justifyContent: 'flex-end', gap: 5, fontSize: 13, fontWeight: 600, color: 'var(--text-2)' }}>
               <Users size={14} color="var(--text-2)" />
               {record.peopleCount} 人
             </div>
-            <div className="num" style={{ fontSize: 12.5, color: 'var(--text-2)', marginTop: 4, whiteSpace: 'nowrap' }}>
+            <div className="num" style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 4, whiteSpace: 'nowrap' }}>
               人均 <b style={{ fontSize: 16, color: 'var(--text)' }}>{formatYuan(perCapita)}</b>
             </div>
           </div>
@@ -233,7 +232,7 @@ export function RecordDetailSheet({ recordId }: { recordId: string | null }) {
                 {record.broths.length > 0 ? record.broths.map((b, idx) => {
                   const c = brothColor(b);
                   return (
-                    <span key={b + '-' + idx} className="pill" style={{ background: c + '20', color: c, fontSize: 12.5, padding: '5px 11px' }}>
+                    <span key={b + '-' + idx} className="pill" style={{ background: c + '20', color: c, fontSize: 13, padding: '5px 11px' }}>
                       <span style={{ width: 7, height: 7, borderRadius: '50%', background: c, flexShrink: 0 }} />
                       {brothLabel(b)}
                     </span>
@@ -247,7 +246,7 @@ export function RecordDetailSheet({ recordId }: { recordId: string | null }) {
               <div className="flex gap8">
                 <SpicyPeppers level={record.spicyLevel} size={15} />
                 {record.spicyLevel > 0 && (
-                  <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>{SPICY_LABELS[record.spicyLevel] || '微辣'}</span>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text)' }}>{SPICY_LABELS[record.spicyLevel] || '微辣'}</span>
                 )}
               </div>
             </div>
@@ -261,7 +260,7 @@ export function RecordDetailSheet({ recordId }: { recordId: string | null }) {
               {record.ingredients.map((ing, idx) => {
                 const tint = GROUP_TINTS[INGREDIENT_GROUP_MAP[ing] || ''] || 'var(--surface-muted)';
                 return (
-                  <span key={ing + '-' + idx} className="chip" style={{ minHeight: 30, padding: '4px 11px', fontSize: 12.5, background: tint, color: 'var(--text)', cursor: 'default', border: '1px solid var(--border)' }}>
+                  <span key={ing + '-' + idx} className="chip" style={{ minHeight: 30, padding: '4px 11px', fontSize: 13, background: tint, color: 'var(--text)', cursor: 'default', border: '1px solid var(--border)' }}>
                     {ingredientLabel(ing)}
                   </span>
                 );
@@ -279,7 +278,7 @@ export function RecordDetailSheet({ recordId }: { recordId: string | null }) {
                   <span style={{ marginTop: 2, flexShrink: 0, display: 'inline-flex' }}>{item.icon}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="tiny" style={{ fontWeight: 600, marginBottom: 2 }}>{item.label}</div>
-                    <div style={{ fontSize: 14.5, color: 'var(--text)', lineHeight: 1.5, wordBreak: 'break-word' }}>{item.content}</div>
+                    <div style={{ fontSize: 15, color: 'var(--text)', lineHeight: 1.5, wordBreak: 'break-word' }}>{item.content}</div>
                   </div>
                 </div>
               ))}
@@ -291,9 +290,9 @@ export function RecordDetailSheet({ recordId }: { recordId: string | null }) {
         <DetailSection title="手账点评" icon={<NotebookPen size={14} />}>
           <div style={{
             padding: '14px 16px 14px 18px', borderRadius: 16,
-            background: 'repeating-linear-gradient(180deg, rgba(242, 184, 75, 0.10) 0px, rgba(242, 184, 75, 0.10) 27px, rgba(110, 78, 55, 0.08) 28px)',
+            background: 'var(--card-solid)',
             border: '1px solid var(--border)', borderLeft: '3px solid var(--brand)',
-            fontSize: 14.5, lineHeight: '28px', color: record.note ? 'var(--text)' : 'var(--text-3)',
+            fontSize: 15, lineHeight: '28px', color: record.note ? 'var(--text)' : 'var(--text-3)',
             whiteSpace: 'pre-wrap', wordBreak: 'break-word',
           }}>
             {record.note ? <>&ldquo;{record.note}&rdquo;</> : '还没有写点评，点右上角「编辑」补一句吧'}

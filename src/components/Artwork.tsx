@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Flame, Sparkles, Trophy, Crown, Heart, CalendarCheck, User, Store, Users, Compass, Star, UtensilsCrossed } from 'lucide-react';
 import { BADGES, SPICY_LABELS } from '../domain/constants';
 import type { SpicyLevel } from '../domain/types';
@@ -83,7 +83,7 @@ export function BadgeMedallion({ badgeId, unlocked, size = 52 }: { badgeId: stri
 }
 
 export function SpicyPeppers({ level, size = 13 }: { level: SpicyLevel | number; size?: number }) {
-  if (level <= 0) return <span style={{ fontSize: 11.5, color: 'var(--green)', fontWeight: 600 }}>不辣</span>;
+  if (level <= 0) return <span style={{ fontSize: 12, color: 'var(--green)', fontWeight: 600 }}>不辣</span>;
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 1 }} title={SPICY_LABELS[level as SpicyLevel] || ''}>
       {Array.from({ length: Math.min(4, level) }, (_, i) => <Flame key={i} size={size} color="#E23E22" fill="#E23E22" />)}

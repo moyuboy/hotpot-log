@@ -179,14 +179,14 @@ export function SauceManagerSheet({ open, onClose }: { open: boolean; onClose: (
         onClose={requestClose}
         title={mode === 'form' ? '新建蘸料配方' : '蘸料配方'}
         left={mode === 'form' ? (
-          <button type="button" className="btn-danger-text" style={{ fontSize: 16, minHeight: 36 }} onClick={requestBack}>返回</button>
+          <button type="button" className="sheet-cancel" onClick={requestBack}>返回</button>
         ) : undefined}
         right={mode === 'form' ? (
-          <button type="button" onClick={() => { void handleSave(); }} disabled={saving} style={{ color: 'var(--brand)', fontWeight: 700, fontSize: 15, minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+          <button type="button" onClick={() => { void handleSave(); }} disabled={saving} style={{ color: 'var(--brand)', fontWeight: 600, fontSize: 15, minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             {saving ? '保存中…' : '保存'}
           </button>
         ) : (
-          <button type="button" onClick={() => openCreateForm()} style={{ color: 'var(--brand)', fontWeight: 700, fontSize: 15, minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+          <button type="button" onClick={() => openCreateForm()} style={{ color: 'var(--brand)', fontWeight: 600, fontSize: 15, minHeight: 36, display: 'inline-flex', alignItems: 'center', gap: 2 }}>
             <Plus size={16} /> 新建
           </button>
         )}
@@ -208,7 +208,7 @@ export function SauceManagerSheet({ open, onClose }: { open: boolean; onClose: (
                     <ChefHat size={21} />
                   </span>
                 </div>
-                <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--text)' }}>还没有自定义蘸料</div>
+                <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)' }}>还没有自定义蘸料</div>
                 <div className="tiny" style={{ marginTop: 4, lineHeight: 1.55 }}>新建一份，或从下方经典配方一键复制</div>
                 <button type="button" className="btn-outline mt12" style={{ minHeight: 40 }} onClick={() => openCreateForm()}>
                   <Plus size={16} /> 新建配方
@@ -220,14 +220,14 @@ export function SauceManagerSheet({ open, onClose }: { open: boolean; onClose: (
                   <div key={sauce.id} className="card" style={cardBaseStyle}>
                     <div className="flex between" style={{ gap: 8, alignItems: 'flex-start' }}>
                       <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 15.5, fontWeight: 700, color: 'var(--text)', wordBreak: 'break-word' }}>{sauce.name}</div>
+                        <div style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', wordBreak: 'break-word' }}>{sauce.name}</div>
                         <div className="tiny" style={{ marginTop: 2 }}>{sauce.items.length} 种小料</div>
                       </div>
                       <button
                         type="button"
                         aria-label={`删除配方 ${sauce.name}`}
                         onClick={() => setPendingDelete(sauce)}
-                        style={{ width: 34, height: 34, minHeight: 34, borderRadius: '50%', background: 'rgba(217,48,37,0.08)', color: '#D93025', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transform: 'none' }}
+                        style={{ width: 34, height: 34, minHeight: 34, borderRadius: '50%', background: 'rgba(217,48,37,0.08)', color: 'var(--danger)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transform: 'none' }}
                       >
                         <Trash2 size={16} />
                       </button>
@@ -252,7 +252,7 @@ export function SauceManagerSheet({ open, onClose }: { open: boolean; onClose: (
                   <div className="flex between" style={{ gap: 8, alignItems: 'flex-start' }}>
                     <div className="flex" style={{ gap: 8, minWidth: 0 }}>
                       <span className="pill" style={{ background: 'var(--brand-soft)', color: 'var(--brand)', flexShrink: 0 }}>经典</span>
-                      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', minWidth: 0, wordBreak: 'break-word' }}>{preset.name}</span>
+                      <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', minWidth: 0, wordBreak: 'break-word' }}>{preset.name}</span>
                     </div>
                     <button type="button" className="chip" style={{ flexShrink: 0, minHeight: 32, padding: '5px 11px', fontSize: 12 }} onClick={() => copyPreset(preset)} aria-label={`复制 ${preset.name} 为自定义配方`}>
                       <Copy size={13} /> 复制
@@ -273,7 +273,7 @@ export function SauceManagerSheet({ open, onClose }: { open: boolean; onClose: (
         ) : (
           <>
             <div style={{ marginBottom: 14 }}>
-              <label htmlFor="sauce-name-input" style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--text-2)', marginBottom: 6 }}>配方名称</label>
+              <label htmlFor="sauce-name-input" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-2)', marginBottom: 6 }}>配方名称</label>
               <input
                 id="sauce-name-input"
                 ref={nameInputRef}
@@ -290,7 +290,7 @@ export function SauceManagerSheet({ open, onClose }: { open: boolean; onClose: (
             </div>
 
             <div className="flex between" style={{ marginBottom: 8 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-2)' }}>选择小料（可多选）</span>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-2)' }}>选择小料（可多选）</span>
               <span className="tiny num">已选 {selectedItems.length}/{MAX_ITEMS}</span>
             </div>
             <div className="chip-row">
@@ -306,7 +306,7 @@ export function SauceManagerSheet({ open, onClose }: { open: boolean; onClose: (
             </div>
 
             <div style={{ marginTop: 16 }}>
-              <label htmlFor="sauce-custom-input" style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'var(--text-2)', marginBottom: 6 }}>自定义小料</label>
+              <label htmlFor="sauce-custom-input" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text-2)', marginBottom: 6 }}>自定义小料</label>
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
                   id="sauce-custom-input"
@@ -338,7 +338,7 @@ export function SauceManagerSheet({ open, onClose }: { open: boolean; onClose: (
             </div>
 
             {formError && (
-              <div role="alert" style={{ marginTop: 12, padding: '9px 12px', borderRadius: 10, background: 'rgba(217,48,37,0.08)', color: '#D93025', fontSize: 12.5, fontWeight: 600, lineHeight: 1.5 }}>
+              <div role="alert" style={{ marginTop: 12, padding: '9px 12px', borderRadius: 10, background: 'rgba(217,48,37,0.08)', color: 'var(--danger)', fontSize: 13, fontWeight: 600, lineHeight: 1.5 }}>
                 {formError}
               </div>
             )}

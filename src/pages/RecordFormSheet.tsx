@@ -4,7 +4,7 @@ import {
   Images, Layers, Leaf, Loader2, Minus, Plus, RefreshCw, Settings2, Sparkles, UtensilsCrossed, Wand2, X,
 } from 'lucide-react';
 import { Sheet, ActionSheet } from '../components/Overlay';
-import { StarRow, HotpotIllustration } from '../components/Artwork';
+import { StarRow } from '../components/Artwork';
 import { QwenSettingsSheet } from '../components/QwenSettingsSheet';
 import { useAppStore } from '../store/useAppStore';
 import {
@@ -47,19 +47,6 @@ const CODE_STYLE: React.CSSProperties = {
   borderRadius: 5,
   background: 'var(--surface-muted)',
   color: 'var(--text)',
-};
-
-const GRADIENT_BORDER_STYLE: React.CSSProperties = {
-  borderRadius: 22,
-  padding: 1.5,
-  background: 'linear-gradient(135deg, var(--brand) 0%, var(--orange) 45%, var(--gold) 100%)',
-  boxShadow: '0 8px 24px var(--brand-soft)',
-};
-
-const GRADIENT_INNER_STYLE: React.CSSProperties = {
-  borderRadius: 20.5,
-  background: 'var(--card-solid)',
-  padding: 14,
 };
 
 const AI_STATUS_PANEL_STYLE: React.CSSProperties = {
@@ -290,7 +277,7 @@ function SectionTitle({ title, hint, right }: { title: string; hint?: string; ri
 function FieldLabel({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-      <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-2)' }}>{children}</span>
+      <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-2)' }}>{children}</span>
       {right}
     </div>
   );
@@ -776,39 +763,28 @@ export function RecordFormSheet() {
   const aiCardContent = (
     <>
       {showInvite ? (
-        <div className="flex between gap8" style={{ alignItems: 'flex-start' }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="flex gap8" style={{ alignItems: 'center' }}>
-              <div style={{ width: 34, height: 34, borderRadius: 11, background: 'linear-gradient(145deg, var(--orange), var(--brand))', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 4px 12px var(--brand-soft-strong)' }}>
-                <Sparkles size={18} color="#fff" />
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: 16.5, fontWeight: 800, color: 'var(--text)', letterSpacing: -0.2, lineHeight: 1.25 }}>拍张火锅照，AI 帮你记</div>
-                <div style={{ fontSize: 11.5, color: 'var(--text-2)', marginTop: 3, lineHeight: 1.45 }}>拍张照片，锅底、涮菜与账单自动填好</div>
-              </div>
-            </div>
-          </div>
-          <div style={{ flexShrink: 0, marginTop: -4, marginRight: -2 }}>
-            <HotpotIllustration size={64} variant="yuanyang" />
+        <div className="form-ai-head">
+          <span className="form-ai-mark" aria-hidden="true"><Sparkles size={18} /></span>
+          <div style={{ minWidth: 0 }}>
+            <div className="form-ai-title">拍张火锅照，AI 帮你记</div>
+            <div className="form-ai-sub">锅底、涮菜与账单自动填好，识别结果可核对修改</div>
           </div>
         </div>
       ) : (
-        <div className="flex gap8" style={{ alignItems: 'center' }}>
-          <div style={{ width: 32, height: 32, borderRadius: 10, background: 'var(--brand-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            {isEditing ? <Images size={16} color="var(--brand)" /> : <Sparkles size={16} color="var(--brand)" />}
-          </div>
+        <div className="form-ai-head">
+          <span className="form-ai-mark" aria-hidden="true">{isEditing ? <Images size={17} /> : <Sparkles size={17} />}</span>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text)', letterSpacing: -0.1 }}>{isEditing ? '照片与 AI 辅助' : 'AI 已帮你预填，核对后再保存'}</div>
-            <div className="tiny" style={{ marginTop: 1 }}>{isEditing ? '最多 4 张照片；可让 AI 重新识别并预填' : '识别结果仅供参考，可随时修改下方内容'}</div>
+            <div className="form-ai-title">{isEditing ? '照片与 AI 辅助' : 'AI 已帮你预填，核对后再保存'}</div>
+            <div className="form-ai-sub">{isEditing ? '最多 4 张照片；可让 AI 重新识别并预填' : '识别结果仅供参考，可随时修改下方内容'}</div>
           </div>
         </div>
       )}
 
-      <div className="flex gap8" style={{ marginTop: 12 }}>
-        <button type="button" className="btn-primary" onClick={() => cameraInputRef.current?.click()} disabled={!canAddPhoto} style={{ flex: 1, minHeight: 44, fontSize: 14, padding: '0 10px' }}>
+      <div className="form-ai-actions">
+        <button type="button" className="btn-secondary" onClick={() => cameraInputRef.current?.click()} disabled={!canAddPhoto} style={{ minHeight: 42, fontSize: 13 }}>
           <Camera size={16} /> 拍照识别
         </button>
-        <button type="button" className="btn-secondary" onClick={() => albumInputRef.current?.click()} disabled={!canAddPhoto} style={{ flex: 1, minHeight: 44, fontSize: 14, padding: '0 10px' }}>
+        <button type="button" className="btn-outline" onClick={() => albumInputRef.current?.click()} disabled={!canAddPhoto} style={{ minHeight: 42, fontSize: 13 }}>
           <Images size={16} /> 相册选图
         </button>
       </div>
@@ -817,9 +793,9 @@ export function RecordFormSheet() {
 
       {!aiKeyReady && aiPhase !== 'error' && (
         <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-2)', lineHeight: 1.6 }}>
-          还没配置 AI 识图 Key（默认 OpenRouter 免费视觉模型，也可选百炼 qwen3.6-plus 等），
-          <button type="button" data-testid="open-ai-settings-btn" onClick={() => setAiSettingsOpen(true)} style={{ color: 'var(--brand)', fontWeight: 700, minHeight: 30, padding: '0 3px' }}>去 AI 设置</button>
-          填写后再识别；也可以直接一键填入示例演示。
+          还没配置识图 Key，
+          <button type="button" data-testid="open-ai-settings-btn" onClick={() => setAiSettingsOpen(true)} style={{ color: 'var(--brand)', fontWeight: 600, minHeight: 30, padding: '0 3px' }}>去 AI 设置</button>
+          填写后即可识别，或先用示例体验。
         </div>
       )}
       {previewPhotos.length >= 4 && !busy && (
@@ -861,7 +837,7 @@ export function RecordFormSheet() {
         <div role="status" aria-live="polite" style={AI_STATUS_PANEL_STYLE}>
           <Loader2 size={18} className="hotpot-spin" color="var(--brand)" style={{ marginTop: 2, flexShrink: 0 }} />
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)' }}>正在压缩照片…</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>正在压缩照片…</div>
             <div className="tiny" style={{ marginTop: 2 }}>最长边 1280px，照片只保存在本机</div>
           </div>
         </div>
@@ -871,9 +847,9 @@ export function RecordFormSheet() {
         <div role="status" aria-live="polite" style={{ ...AI_STATUS_PANEL_STYLE, background: 'var(--brand-soft)', borderColor: 'var(--brand-soft-strong)' }}>
           <Loader2 size={18} className="hotpot-spin" color="var(--brand)" style={{ marginTop: 2, flexShrink: 0 }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.45 }}>AI 正在看你的火锅照片…</div>
+            <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', lineHeight: 1.45 }}>AI 正在看你的火锅照片…</div>
             <div style={{ fontSize: 12, color: 'var(--text-2)', marginTop: 3, lineHeight: 1.5 }}>识别锅底、涮菜与账单金额，通常需要 5–20 秒</div>
-            <button type="button" className="btn-secondary" onClick={cancelRecognition} style={{ marginTop: 8, minHeight: 36, fontSize: 12.5, padding: '0 15px' }}>取消识别</button>
+            <button type="button" className="btn-secondary" onClick={cancelRecognition} style={{ marginTop: 8, minHeight: 36, fontSize: 13, padding: '0 15px' }}>取消识别</button>
           </div>
         </div>
       )}
@@ -884,15 +860,15 @@ export function RecordFormSheet() {
             <Sparkles size={15} color="var(--brand)" style={{ marginTop: 2, flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               {recognition.isHotpot === false && (
-                <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>这张照片看起来不太像火锅场景，识别信息仅供参考</div>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', marginBottom: 4 }}>这张照片看起来不太像火锅场景，识别信息仅供参考</div>
               )}
-              <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)', lineHeight: 1.5 }}>{recognition.summary}</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', lineHeight: 1.5 }}>{recognition.summary}</div>
               {lowConfFields.length > 0 && (
                 <div style={{ marginTop: 7, padding: '7px 9px', borderRadius: 10, background: 'var(--card-solid)', border: '1px solid var(--border)' }}>
                   <div className="flex gap8" style={{ alignItems: 'flex-start' }}>
                     <AlertCircle size={13} color="var(--orange)" style={{ marginTop: 2, flexShrink: 0 }} />
                     <div style={{ fontSize: 12, color: 'var(--text-2)', lineHeight: 1.5 }}>
-                      {lowImportant && <div style={{ fontWeight: 700, color: 'var(--text)' }}>部分信息把握不大，请核对后再保存</div>}
+                      {lowImportant && <div style={{ fontWeight: 600, color: 'var(--text)' }}>部分信息把握不大，请核对后再保存</div>}
                       <div>把握不大：{lowConfFields.join('、')}，保存前多看一眼更稳妥</div>
                     </div>
                   </div>
@@ -904,7 +880,7 @@ export function RecordFormSheet() {
                   <button
                     type="button"
                     className="btn-outline"
-                    style={{ minHeight: 36, marginTop: 8, fontSize: 12.5, padding: '0 12px' }}
+                    style={{ minHeight: 36, marginTop: 8, fontSize: 13, padding: '0 12px' }}
                     onClick={() => {
                       setDraft(prev => applyRecognition(prev, recognition, true));
                       showToast('已填入识别结果，请核对后保存', 'info');
@@ -926,15 +902,15 @@ export function RecordFormSheet() {
           <div className="flex gap8" style={{ alignItems: 'flex-start' }}>
             <AlertCircle size={16} color="var(--brand)" style={{ marginTop: 2, flexShrink: 0 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text)' }}>这次没认出来</div>
-              <div style={{ fontSize: 12.5, color: 'var(--text-2)', marginTop: 3, lineHeight: 1.55 }}>{recognizeError.message}</div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>这次没认出来</div>
+              <div style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 3, lineHeight: 1.55 }}>{recognizeError.message}</div>
               {recognizeError.needsKey && (
                 <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, background: 'var(--card-solid)', border: '1px solid var(--border)' }}>
-                  <div style={{ fontSize: 12.5, color: 'var(--text-2)', lineHeight: 1.7 }}>
+                  <div style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.7 }}>
                     ① 打开「AI 设置」选择识图服务商（默认 OpenRouter 免费视觉模型，也可选百炼 qwen3.6-plus 等）并填写对应 API Key<br />
                     ② 若免费模型繁忙，可在设置里切换备用模型；也可以先用下方「一键填入示例演示」体验预填效果
                   </div>
-                  <button type="button" data-testid="open-ai-settings-btn" className="btn-primary" onClick={() => setAiSettingsOpen(true)} style={{ marginTop: 8, minHeight: 38, fontSize: 13, padding: '0 16px' }}>
+                  <button type="button" data-testid="open-ai-settings-btn" className="btn-secondary btn-sm" onClick={() => setAiSettingsOpen(true)} style={{ marginTop: 8, minHeight: 38, fontSize: 13, padding: '0 16px' }}>
                     <Settings2 size={14} /> 去 AI 设置
                   </button>
                 </div>
@@ -961,7 +937,7 @@ export function RecordFormSheet() {
       )}
 
       {!isEditing && !busy && (
-        <button type="button" onClick={fillDemo} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, width: '100%', minHeight: 40, marginTop: 8, fontSize: 12.5, fontWeight: 700, color: 'var(--brand)' }}>
+        <button type="button" onClick={fillDemo} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, width: '100%', minHeight: 40, marginTop: 8, fontSize: 12, fontWeight: 500, color: 'var(--text-3)' }}>
           <Wand2 size={13} /> 一键填入示例演示（无 Key 体验）
         </button>
       )}
@@ -976,20 +952,14 @@ export function RecordFormSheet() {
         onClose={requestClose}
         title={isEditing ? '编辑这一锅' : '记一锅'}
         left={
-          <button type="button" onClick={requestClose} className="btn-danger-text" style={{ fontSize: 16, minHeight: 44, padding: '0 4px' }}>
+          <button type="button" onClick={requestClose} className="sheet-cancel">
             取消
           </button>
         }
         right={<span aria-hidden="true" style={{ width: 32, height: 32, display: 'inline-block' }} />}
       >
-        {/* 1. AI 识图助手大卡（最顶部） */}
-        {showInvite ? (
-          <div style={GRADIENT_BORDER_STYLE}>
-            <div style={GRADIENT_INNER_STYLE}>{aiCardContent}</div>
-          </div>
-        ) : (
-          <div className="card" style={{ padding: 14 }}>{aiCardContent}</div>
-        )}
+        {/* 1. AI 识图入口（中性卡片，仅保留一个红色主操作：底部保存） */}
+        <div className="form-ai-card">{aiCardContent}</div>
 
         {/* 2. 日期与场景 */}
         <SectionTitle title="日期与场景" hint="给这一锅定位" />
@@ -997,8 +967,8 @@ export function RecordFormSheet() {
           <FieldLabel
             right={
               <div className="flex gap8">
-                <button type="button" className={draft.date === today ? 'chip active' : 'chip'} onClick={() => setDraft(prev => ({ ...prev, date: today }))} style={{ minHeight: 32, padding: '4px 11px', fontSize: 12.5 }}>今天</button>
-                <button type="button" className={draft.date === yesterday ? 'chip active' : 'chip'} onClick={() => setDraft(prev => ({ ...prev, date: yesterday }))} style={{ minHeight: 32, padding: '4px 11px', fontSize: 12.5 }}>昨天</button>
+                <button type="button" className={draft.date === today ? 'chip active' : 'chip'} onClick={() => setDraft(prev => ({ ...prev, date: today }))} style={{ minHeight: 32, padding: '4px 11px', fontSize: 13 }}>今天</button>
+                <button type="button" className={draft.date === yesterday ? 'chip active' : 'chip'} onClick={() => setDraft(prev => ({ ...prev, date: yesterday }))} style={{ minHeight: 32, padding: '4px 11px', fontSize: 13 }}>昨天</button>
               </div>
             }
           >
@@ -1013,7 +983,7 @@ export function RecordFormSheet() {
             style={{ minHeight: 44, fontVariantNumeric: 'tabular-nums' }}
           />
           {!dateValid && <div style={{ fontSize: 12, color: 'var(--brand)', marginTop: 6 }}>请选择有效的用餐日期</div>}
-          <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-2)', margin: '12px 0 7px' }}>用餐场景</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-2)', margin: '12px 0 7px' }}>用餐场景</div>
           <div className="seg-control" role="group" aria-label="用餐场景">
             {SCENE_TABS.map(s => (
               <button
@@ -1052,7 +1022,7 @@ export function RecordFormSheet() {
                 type="button"
                 className={draft.shopName.trim() === brand.name ? 'chip active' : 'chip'}
                 onClick={() => pickBrand(brand)}
-                style={{ minHeight: 34, fontSize: 12.5, flexShrink: 0 }}
+                style={{ minHeight: 34, fontSize: 13, flexShrink: 0 }}
               >
                 {brand.name}
               </button>
@@ -1069,7 +1039,7 @@ export function RecordFormSheet() {
           data-testid="form-broth-section"
           style={{ padding: 14, ...(brothMissing ? { border: '1.5px solid var(--brand)', boxShadow: '0 0 0 3px var(--brand-soft)' } : {}) }}
         >
-          {brothMissing && <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--brand)', marginBottom: 8 }}>请至少选择一种锅底（可多选拼锅）</div>}
+          {brothMissing && <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--brand)', marginBottom: 8 }}>请至少选择一种锅底（可多选拼锅）</div>}
           <div className="chip-row">
             {BROTHS.map(b => {
               const selected = draft.broths.includes(b.key);
@@ -1100,7 +1070,7 @@ export function RecordFormSheet() {
                   className="chip active"
                   title="点击移除自定义锅底"
                   onClick={() => toggleBroth(custom)}
-                  style={{ minHeight: 38, background: color + '1A', color: 'var(--text)', borderColor: color, fontWeight: 700 }}
+                  style={{ minHeight: 38, background: color + '1A', color: 'var(--text)', borderColor: color, fontWeight: 600 }}
                 >
                   {brothLabel(custom)} <X size={12} />
                 </button>
@@ -1124,7 +1094,7 @@ export function RecordFormSheet() {
         </div>
 
         {/* 5. 辣度 */}
-        <SectionTitle title="辣度" right={<span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--brand)' }}>{SPICY_LABELS[draft.spicyLevel]}</span>} />
+        <SectionTitle title="辣度" right={<span style={{ fontSize: 13, fontWeight: 600, color: 'var(--brand)' }}>{SPICY_LABELS[draft.spicyLevel]}</span>} />
         <div role="group" aria-label="辣度" style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
           {SPICY_LEVELS.map(level => {
             const active = draft.spicyLevel === level;
@@ -1155,7 +1125,7 @@ export function RecordFormSheet() {
                     ? <Flame size={13} style={{ opacity: active ? 0.55 : 0.3 }} />
                     : Array.from({ length: level }, (_, i) => <Flame key={i} size={12} fill="currentColor" strokeWidth={1.5} />)}
                 </span>
-                <span style={{ fontSize: 12.5, fontWeight: 700, whiteSpace: 'nowrap' }}>{SPICY_LABELS[level]}</span>
+                <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>{SPICY_LABELS[level]}</span>
               </button>
             );
           })}
@@ -1169,10 +1139,10 @@ export function RecordFormSheet() {
               <div>
                 <div className="flex between" style={{ marginBottom: 6 }}>
                   <span className="flex gap8" style={{ alignItems: 'center' }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)' }}>已选 {draft.ingredients.length} 样</span>
-                    <span className="pill" style={{ background: 'var(--card-solid)', color: 'var(--brand)', fontSize: 10.5, padding: '1px 7px' }}>{draft.ingredients.length}</span>
+                    <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>已选 {draft.ingredients.length} 样</span>
+                    <span className="pill" style={{ background: 'var(--card-solid)', color: 'var(--brand)', fontSize: 12, padding: '1px 7px' }}>{draft.ingredients.length}</span>
                   </span>
-                  <button type="button" onClick={() => setDraft(prev => ({ ...prev, ingredients: [] }))} style={{ fontSize: 12, fontWeight: 700, color: 'var(--brand)', minHeight: 28, padding: '0 4px' }}>一键清空</button>
+                  <button type="button" onClick={() => setDraft(prev => ({ ...prev, ingredients: [] }))} style={{ fontSize: 12, fontWeight: 600, color: 'var(--brand)', minHeight: 28, padding: '0 4px' }}>一键清空</button>
                 </div>
                 <div className="chip-row" style={{ gap: 6 }}>
                   {draft.ingredients.map(item => (
@@ -1183,7 +1153,7 @@ export function RecordFormSheet() {
                 </div>
               </div>
             ) : (
-              <div style={{ fontSize: 12.5, color: 'var(--text-3)', textAlign: 'center', padding: '2px 0' }}>还没选涮菜，从下面挑几样，或者添加自定义食材</div>
+              <div style={{ fontSize: 13, color: 'var(--text-3)', textAlign: 'center', padding: '2px 0' }}>还没选涮菜，从下面挑几样，或者添加自定义食材</div>
             )}
           </div>
 
@@ -1195,8 +1165,8 @@ export function RecordFormSheet() {
               <div key={group.key}>
                 <div className="flex gap8" style={{ margin: '12px 2px 7px' }}>
                   <Icon size={14} color="var(--brand)" />
-                  <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>{group.label}</span>
-                  {selectedCount > 0 && <span className="pill" style={{ background: 'var(--brand-soft)', color: 'var(--brand)', fontSize: 10.5, padding: '1px 7px' }}>{selectedCount}</span>}
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{group.label}</span>
+                  {selectedCount > 0 && <span className="pill" style={{ background: 'var(--brand-soft)', color: 'var(--brand)', fontSize: 12, padding: '1px 7px' }}>{selectedCount}</span>}
                 </div>
                 <div className="chip-row" style={{ gap: 7 }}>
                   {group.items.map(item => {
@@ -1208,7 +1178,7 @@ export function RecordFormSheet() {
                         aria-pressed={selected}
                         className={selected ? 'chip active' : 'chip'}
                         onClick={() => toggleIngredientKey(item.key)}
-                        style={{ minHeight: 36, padding: '6px 11px', fontSize: 12.5 }}
+                        style={{ minHeight: 36, padding: '6px 11px', fontSize: 13 }}
                       >
                         {selected && <Check size={12} />} {item.name}
                       </button>
@@ -1220,7 +1190,7 @@ export function RecordFormSheet() {
           })}
 
           {INGREDIENT_GROUPS.length > 3 && (
-            <button type="button" onClick={() => setShowAllGroups(v => !v)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, width: '100%', minHeight: 40, marginTop: 10, fontSize: 12.5, fontWeight: 700, color: 'var(--brand)' }}>
+            <button type="button" onClick={() => setShowAllGroups(v => !v)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4, width: '100%', minHeight: 40, marginTop: 10, fontSize: 13, fontWeight: 600, color: 'var(--brand)' }}>
               {showAllGroups ? <ChevronUp size={14} /> : <ChevronDown size={14} />} {showAllGroups ? '收起更多食材分类' : '展开更多食材分类'}
             </button>
           )}
@@ -1258,8 +1228,8 @@ export function RecordFormSheet() {
         <SectionTitle title="账单与人数" hint="人均实时算" />
         <div className="card" style={{ padding: 14 }}>
           <FieldLabel right={<span className="tiny">免单可留空或填 0</span>}>账单金额（元）</FieldLabel>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--surface-muted)', borderRadius: 14, padding: '5px 14px', border: '1px solid var(--border)' }}>
-            <span aria-hidden="true" style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-3)', lineHeight: 1 }}>¥</span>
+          <div className="amount-field" style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'var(--surface-muted)', borderRadius: 14, padding: '6px 14px', border: '1px solid var(--border)' }}>
+            <span aria-hidden="true" style={{ fontSize: 20, fontWeight: 600, color: 'var(--text-3)', lineHeight: 1 }}>¥</span>
             <input
               type="text"
               inputMode="decimal"
@@ -1274,7 +1244,7 @@ export function RecordFormSheet() {
                 setDraft(prev => ({ ...prev, amountYuanText: nextValue }));
               }}
               onBlur={normalizeAmountBlur}
-              style={{ flex: 1, minWidth: 0, width: '100%', background: 'transparent', border: 'none', outline: 'none', padding: 0, fontSize: 26, fontWeight: 800, color: 'var(--text)', fontVariantNumeric: 'tabular-nums', lineHeight: 1.3, minHeight: 44 }}
+              className="num" style={{ flex: 1, minWidth: 0, width: '100%', background: 'transparent', border: 'none', outline: 'none', padding: 0, fontSize: 28, fontWeight: 600, color: 'var(--text)', letterSpacing: -0.4, fontVariantNumeric: 'tabular-nums', lineHeight: 1.25, minHeight: 48 }}
             />
           </div>
 
@@ -1288,8 +1258,8 @@ export function RecordFormSheet() {
                 <Minus size={17} />
               </button>
               <div aria-live="polite" style={{ minWidth: 48, textAlign: 'center' }}>
-                <div className="num" style={{ fontSize: 22, fontWeight: 800, color: 'var(--text)', lineHeight: 1.1 }}>{draft.peopleCount}</div>
-                <div style={{ fontSize: 10.5, color: 'var(--text-3)' }}>人</div>
+                <div className="num" style={{ fontSize: 22, fontWeight: 600, color: 'var(--text)', lineHeight: 1.1 }}>{draft.peopleCount}</div>
+                <div style={{ fontSize: 12, color: 'var(--text-3)' }}>人</div>
               </div>
               <button type="button" data-testid="people-plus" aria-label="增加人数" onClick={() => changePeople(1)} disabled={draft.peopleCount >= 50} style={STEP_BTN_STYLE}>
                 <Plus size={17} />
@@ -1299,7 +1269,7 @@ export function RecordFormSheet() {
 
           <div className="flex between" style={{ marginTop: 12, padding: '10px 12px', borderRadius: 12, background: 'var(--brand-soft)' }}>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text)' }}>人均 <span className="num" style={{ color: 'var(--brand)' }}>{formatYuan(perCap)}</span></div>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>人均 <span className="num" style={{ color: 'var(--brand)' }}>{formatYuan(perCap)}</span></div>
               <div className="tiny" style={{ marginTop: 1 }}>AA 制精确到分</div>
             </div>
             <span className="pill" style={{ background: 'var(--card-solid)', color: 'var(--brand)' }}>{draft.peopleCount} 人分摊</span>
@@ -1353,8 +1323,8 @@ export function RecordFormSheet() {
           {draft.sauces.length > 0 && (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: '0.5px solid var(--border)' }}>
               <div className="flex between" style={{ marginBottom: 6 }}>
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text)' }}>已选 {draft.sauces.length} 味</span>
-                <button type="button" onClick={() => setDraft(prev => ({ ...prev, sauces: [] }))} style={{ fontSize: 12, fontWeight: 700, color: 'var(--brand)', minHeight: 28, padding: '0 4px' }}>清空</button>
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>已选 {draft.sauces.length} 味</span>
+                <button type="button" onClick={() => setDraft(prev => ({ ...prev, sauces: [] }))} style={{ fontSize: 12, fontWeight: 600, color: 'var(--brand)', minHeight: 28, padding: '0 4px' }}>清空</button>
               </div>
               <div className="chip-row" style={{ gap: 6 }}>
                 {draft.sauces.map(item => (

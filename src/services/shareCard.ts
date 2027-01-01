@@ -1,6 +1,7 @@
 import type { HotpotRecord } from '../domain/types';
 import type { YearStats } from '../domain/stats';
 import { formatYuan } from '../domain/money';
+import { formatChineseDate } from '../domain/date';
 
 /**
  * 年度火锅年报分享图（纯 Canvas 2D 绘制，不依赖任何外部图片 / CDN）。
@@ -13,15 +14,15 @@ const H = 1400;
 const FONT_STACK = '"PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Helvetica Neue", Arial, sans-serif';
 
 const C = {
-  bgTop: '#FAF6F0',
-  bgBottom: '#F6E6D8',
-  brand: '#E23E22',
+  bgTop: '#F7F3EC',
+  bgBottom: '#F1E7DA',
+  brand: '#B8351D',
   ink: '#261A14',
-  ink2: '#6E5E54',
-  ink3: '#9B8B80',
-  card: 'rgba(255, 253, 250, 0.96)',
+  ink2: '#66574D',
+  ink3: '#7A6A5E',
+  card: 'rgba(255, 255, 255, 0.96)',
   hairline: 'rgba(110, 78, 55, 0.12)',
-  gold: '#F2B84B',
+  gold: '#D99A2B',
 };
 
 const FALLBACK_BROTH_COLORS = ['#E23E22', '#F0801A', '#F2B84B'];
@@ -85,7 +86,7 @@ function drawText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
   let s = size;
   setFont(ctx, s, weight);
   if (maxWidth && ctx.measureText(text).width > maxWidth) {
-    const min = Math.max(11, minSize === undefined ? Math.round(size * 0.66) : minSize);
+    const min = Math.max(18, minSize === undefined ? Math.round(size * 0.8) : minSize);
     while (s > min && ctx.measureText(text).width > maxWidth) {
       s -= 1;
       setFont(ctx, s, weight);
@@ -150,8 +151,8 @@ function drawCard(ctx: CanvasRenderingContext2D, x: number, y: number, w: number
 
 function drawSectionTitle(ctx: CanvasRenderingContext2D, title: string, note: string, baselineY: number): void {
   fillRoundRect(ctx, 48, baselineY - 22, 7, 24, 3.5, C.brand);
-  drawText(ctx, title, 66, baselineY, { size: 26, weight: 800, color: C.ink });
-  drawText(ctx, note, 702, baselineY, { size: 14, weight: 500, color: C.ink3, align: 'right' });
+  drawText(ctx, title, 62, baselineY, { size: 30, weight: 600, color: C.ink });
+  drawText(ctx, note, 702, baselineY, { size: 19, weight: 500, color: C.ink3, align: 'right' });
 }
 
 function drawSteamAndPot(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
@@ -249,8 +250,8 @@ function drawHeader(ctx: CanvasRenderingContext2D, year: number): void {
   const dots: [number, number, number][] = [[98, 62, 4], [126, 96, 2.5], [612, 246, 3.5], [664, 214, 2.5], [590, 268, 2], [140, 150, 2.5]];
   dots.forEach(([x, y, r]) => drawCircle(ctx, x, y, r, 'rgba(255, 255, 255, 0.28)'));
 
-  drawText(ctx, '锅记 · 年度火锅报告', W / 2, 96, { size: 46, weight: 800, color: '#FFFFFF', align: 'center', maxWidth: 620, minSize: 34 });
-  drawSpacedText(ctx, year + '  HOTPOT  ANNUAL  REPORT', W / 2, 138, 16, 600, 'rgba(255, 255, 255, 0.82)', 2);
+  drawText(ctx, '锅记 · 年度火锅报告', W / 2, 98, { size: 50, weight: 600, color: '#FFFFFF', align: 'center', maxWidth: 640, minSize: 38 });
+  drawSpacedText(ctx, year + '  HOTPOT  ANNUAL  REPORT', W / 2, 140, 18, 600, 'rgba(255, 255, 255, 0.84)', 2);
 
   // 火锅插画（蒸汽 + 锅身）
   drawSteamAndPot(ctx, W / 2, 230);
@@ -272,11 +273,11 @@ function drawCoreCard(ctx: CanvasRenderingContext2D, stats: YearStats): void {
   let numSize = 96;
 
   const measureRow = () => {
-    setFont(ctx, 30, 700);
+    setFont(ctx, 32, 600);
     const w1 = ctx.measureText(labelText).width;
-    setFont(ctx, numSize, 800);
+    setFont(ctx, numSize, 600);
     const w2 = ctx.measureText(countText).width;
-    setFont(ctx, 34, 800);
+    setFont(ctx, 36, 600);
     const w3 = ctx.measureText(suffixText).width;
     return { w1, w2, w3, total: w1 + gap + w2 + gap + w3 };
   };
@@ -287,9 +288,9 @@ function drawCoreCard(ctx: CanvasRenderingContext2D, stats: YearStats): void {
   }
   const startX = cx - m.total / 2;
   const baseY = 444;
-  drawText(ctx, labelText, startX, baseY - 2, { size: 30, weight: 700, color: C.ink2 });
-  drawText(ctx, countText, startX + m.w1 + gap, baseY + 6, { size: numSize, weight: 800, color: C.brand });
-  drawText(ctx, suffixText, startX + m.w1 + gap + m.w2 + gap, baseY, { size: 34, weight: 800, color: C.ink });
+  drawText(ctx, labelText, startX, baseY - 2, { size: 32, weight: 600, color: C.ink2 });
+  drawText(ctx, countText, startX + m.w1 + gap, baseY + 6, { size: numSize, weight: 600, color: C.brand });
+  drawText(ctx, suffixText, startX + m.w1 + gap + m.w2 + gap, baseY, { size: 36, weight: 600, color: C.ink });
 
   // 分隔线
   ctx.strokeStyle = C.hairline;
@@ -314,8 +315,8 @@ function drawCoreCard(ctx: CanvasRenderingContext2D, stats: YearStats): void {
       ctx.lineTo(centers[i] - 102, 588);
       ctx.stroke();
     }
-    drawText(ctx, label, centers[i], 530, { size: 17, weight: 600, color: C.ink3, align: 'center' });
-    drawText(ctx, value, centers[i], 578, { size: 30, weight: 800, color: C.ink, align: 'center', maxWidth: 174, minSize: 19 });
+    drawText(ctx, label, centers[i], 530, { size: 21, weight: 600, color: C.ink3, align: 'center' });
+    drawText(ctx, value, centers[i], 580, { size: 32, weight: 600, color: C.ink, align: 'center', maxWidth: 180, minSize: 22 });
   });
 }
 
@@ -328,13 +329,13 @@ function drawFlavorSection(ctx: CanvasRenderingContext2D, stats: YearStats): voi
   const lw = 316;
   const lh = 278;
   drawCard(ctx, lx, ly, lw, lh, 28);
-  drawText(ctx, '最爱锅底', lx + 24, ly + 38, { size: 23, weight: 800, color: C.ink });
-  drawText(ctx, 'TOP 3', lx + lw - 24, ly + 37, { size: 13, weight: 700, color: C.ink3, align: 'right' });
+  drawText(ctx, '最爱锅底', lx + 24, ly + 40, { size: 26, weight: 600, color: C.ink });
+  drawText(ctx, 'TOP 3', lx + lw - 24, ly + 39, { size: 18, weight: 600, color: C.ink3, align: 'right' });
 
   const broths = stats.brothTop.slice(0, 3);
   const ringCx = lx + lw / 2;
   const ringCy = ly + 104;
-  const ringR = 36;
+  const ringR = 38;
   const ringStroke = 13;
 
   ctx.lineWidth = ringStroke;
@@ -359,18 +360,17 @@ function drawFlavorSection(ctx: CanvasRenderingContext2D, stats: YearStats): voi
       start += angle;
     });
   }
-  drawText(ctx, ringTotal > 0 ? String(ringTotal) : '—', ringCx, ringCy + 4, { size: 23, weight: 800, color: C.ink, align: 'center' });
-  drawText(ctx, '锅底顿次', ringCx, ringCy + 19, { size: 10.5, weight: 600, color: C.ink3, align: 'center' });
+  drawText(ctx, ringTotal > 0 ? String(ringTotal) : '—', ringCx, ringCy + 8, { size: 30, weight: 600, color: C.ink, align: 'center' });
 
   if (broths.length === 0) {
-    drawText(ctx, '还没有锅底记录', lx + lw / 2, ly + 178, { size: 16, weight: 600, color: C.ink3, align: 'center' });
+    drawText(ctx, '还没有锅底记录', lx + lw / 2, ly + 178, { size: 20, weight: 600, color: C.ink3, align: 'center' });
   } else {
     broths.forEach((b, i) => {
-      const rowY = ly + 184 + i * 30;
+      const rowY = ly + 188 + i * 28;
       drawCircle(ctx, lx + 36, rowY - 6, 6, b.color || FALLBACK_BROTH_COLORS[i % FALLBACK_BROTH_COLORS.length]);
-      const name = truncateText(ctx, b.label, 17, 600, 152);
-      drawText(ctx, name, lx + 52, rowY, { size: 17, weight: 600, color: C.ink });
-      drawText(ctx, b.count + ' 次', lx + lw - 24, rowY, { size: 15, weight: 600, color: C.ink2, align: 'right' });
+      const name = truncateText(ctx, b.label, 19, 600, 150);
+      drawText(ctx, name, lx + 52, rowY, { size: 19, weight: 600, color: C.ink });
+      drawText(ctx, b.count + ' 次', lx + lw - 24, rowY, { size: 17, weight: 600, color: C.ink2, align: 'right' });
     });
   }
 
@@ -380,31 +380,31 @@ function drawFlavorSection(ctx: CanvasRenderingContext2D, stats: YearStats): voi
   const rw = 316;
   const rh = 278;
   drawCard(ctx, rx, ry, rw, rh, 28);
-  drawText(ctx, '必点涮菜', rx + 24, ry + 38, { size: 23, weight: 800, color: C.ink });
-  drawText(ctx, 'TOP 6', rx + rw - 24, ry + 37, { size: 13, weight: 700, color: C.ink3, align: 'right' });
+  drawText(ctx, '必点涮菜', rx + 24, ry + 40, { size: 26, weight: 600, color: C.ink });
+  drawText(ctx, 'TOP 6', rx + rw - 24, ry + 39, { size: 18, weight: 600, color: C.ink3, align: 'right' });
 
   const ings = stats.ingredientTop.slice(0, 6);
   if (ings.length === 0) {
-    drawText(ctx, '还没有涮菜记录', rx + rw / 2, ry + 158, { size: 16, weight: 600, color: C.ink3, align: 'center' });
+    drawText(ctx, '还没有涮菜记录', rx + rw / 2, ry + 158, { size: 20, weight: 600, color: C.ink3, align: 'center' });
   } else {
     const innerLeft = rx + 24;
     const innerRight = rx + rw - 24;
     const maxPillW = innerRight - innerLeft;
-    const pillH = 38;
-    const gapX = 10;
-    const gapY = 9;
+    const pillH = 40;
+    const gapX = 8;
+    const gapY = 10;
     let cursorX = innerLeft;
     let cursorY = ry + 64;
     for (const item of ings) {
       const countText = '×' + item.count;
-      setFont(ctx, 16, 700);
+      setFont(ctx, 17, 600);
       const rawLabelW = ctx.measureText(item.label).width;
-      setFont(ctx, 14, 800);
+      setFont(ctx, 15, 600);
       const countW = ctx.measureText(countText).width;
       let label = item.label;
       let pillW = rawLabelW + 6 + countW + 28;
       if (pillW > maxPillW) {
-        setFont(ctx, 16, 700);
+        setFont(ctx, 17, 600);
         const allowed = Math.max(16, maxPillW - 28 - 6 - countW);
         label = ellipsize(ctx, item.label, allowed);
         pillW = ctx.measureText(label).width + 6 + countW + 28;
@@ -419,13 +419,13 @@ function drawFlavorSection(ctx: CanvasRenderingContext2D, stats: YearStats): voi
       ctx.strokeStyle = 'rgba(226, 62, 34, 0.10)';
       ctx.lineWidth = 1;
       ctx.stroke();
-      setFont(ctx, 16, 700);
+      setFont(ctx, 17, 600);
       ctx.fillStyle = C.ink;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
       ctx.fillText(label, cursorX + 14, cursorY + 25);
       const labelW = ctx.measureText(label).width;
-      setFont(ctx, 14, 800);
+      setFont(ctx, 15, 600);
       ctx.fillStyle = C.brand;
       ctx.fillText(countText, cursorX + 14 + labelW + 6, cursorY + 25);
       cursorX += pillW + gapX;
@@ -442,25 +442,25 @@ function drawFootprintSection(ctx: CanvasRenderingContext2D, stats: YearStats): 
   const lw = 316;
   const lh = 216;
   drawCard(ctx, lx, ly, lw, lh, 28);
-  drawText(ctx, '最常去的店', lx + 24, ly + 36, { size: 23, weight: 800, color: C.ink });
-  drawText(ctx, 'TOP 3', lx + lw - 24, ly + 35, { size: 13, weight: 700, color: C.ink3, align: 'right' });
+  drawText(ctx, '最常去的店', lx + 24, ly + 38, { size: 26, weight: 600, color: C.ink });
+  drawText(ctx, 'TOP 3', lx + lw - 24, ly + 37, { size: 18, weight: 600, color: C.ink3, align: 'right' });
 
   const shops = stats.shopRanking.slice(0, 3);
   if (shops.length === 0) {
-    drawText(ctx, '还没有店铺记录', lx + lw / 2, ly + 120, { size: 16, weight: 600, color: C.ink3, align: 'center' });
+    drawText(ctx, '还没有店铺记录', lx + lw / 2, ly + 130, { size: 20, weight: 600, color: C.ink3, align: 'center' });
   } else {
     const rankColors = ['#E2A33E', '#A9A4A0', '#C08A5E'];
     shops.forEach((s, i) => {
       const rowY = ly + 76 + i * 38;
       const rankCy = rowY - 6;
-      drawCircle(ctx, lx + 36, rankCy, 11, rankColors[i]);
-      drawText(ctx, String(i + 1), lx + 36, rankCy + 4.5, { size: 12.5, weight: 800, color: '#FFFFFF', align: 'center' });
-      const name = truncateText(ctx, s.shopName.trim() || '未命名店铺', 18, 600, 154);
-      drawText(ctx, name, lx + 56, rowY, { size: 18, weight: 600, color: C.ink });
-      drawText(ctx, s.count + ' 次', lx + lw - 24, rowY, { size: 15, weight: 600, color: C.ink2, align: 'right' });
+      drawCircle(ctx, lx + 36, rankCy, 12, rankColors[i]);
+      drawText(ctx, String(i + 1), lx + 36, rankCy + 5, { size: 15, weight: 600, color: '#FFFFFF', align: 'center' });
+      const name = truncateText(ctx, s.shopName.trim() || '未命名店铺', 20, 600, 150);
+      drawText(ctx, name, lx + 56, rowY, { size: 20, weight: 600, color: C.ink });
+      drawText(ctx, s.count + ' 次', lx + lw - 24, rowY, { size: 17, weight: 600, color: C.ink2, align: 'right' });
     });
   }
-  drawText(ctx, '按到店顿次统计', lx + 24, ly + lh - 22, { size: 12.5, weight: 500, color: C.ink3 });
+  drawText(ctx, '按到店顿次统计', lx + 24, ly + lh - 18, { size: 16, weight: 500, color: C.ink3 });
 
   // ---- 右卡：高光时刻 ----
   const rx = 386;
@@ -468,20 +468,20 @@ function drawFootprintSection(ctx: CanvasRenderingContext2D, stats: YearStats): 
   const rw = 316;
   const rh = 216;
   drawCard(ctx, rx, ry, rw, rh, 28);
-  drawText(ctx, '高光时刻', rx + 24, ry + 36, { size: 23, weight: 800, color: C.ink });
+  drawText(ctx, '高光时刻', rx + 24, ry + 38, { size: 26, weight: 600, color: C.ink });
 
   const innerL = rx + 24;
   const innerR = rx + rw - 24;
   const maxW = innerR - innerL;
   const maxMeal = stats.maxMeal;
   if (maxMeal) {
-    drawText(ctx, '最贵的一顿', innerL, ry + 66, { size: 13, weight: 600, color: C.ink3 });
-    drawText(ctx, formatYuan(maxMeal.amountCents), innerL, ry + 100, { size: 27, weight: 800, color: C.brand, maxWidth: maxW, minSize: 18 });
+    drawText(ctx, '最贵的一顿', innerL, ry + 66, { size: 18, weight: 600, color: C.ink3 });
+    drawText(ctx, formatYuan(maxMeal.amountCents), innerL, ry + 102, { size: 32, weight: 600, color: C.brand, maxWidth: maxW, minSize: 22 });
     const shop = maxMeal.shopName.trim() || '未命名店铺';
-    const sub = truncateText(ctx, shop + ' · ' + maxMeal.date, 14, 500, maxW);
-    drawText(ctx, sub, innerL, ry + 124, { size: 14, weight: 500, color: C.ink2 });
+    const sub = truncateText(ctx, shop + ' · ' + formatChineseDate(maxMeal.date), 16, 500, maxW);
+    drawText(ctx, sub, innerL, ry + 126, { size: 16, weight: 500, color: C.ink2 });
   } else {
-    drawText(ctx, '还没有高光记录', rx + rw / 2, ry + 96, { size: 16, weight: 600, color: C.ink3, align: 'center' });
+    drawText(ctx, '还没有高光记录', rx + rw / 2, ry + 110, { size: 20, weight: 600, color: C.ink3, align: 'center' });
   }
 
   ctx.strokeStyle = C.hairline;
@@ -491,10 +491,10 @@ function drawFootprintSection(ctx: CanvasRenderingContext2D, stats: YearStats): 
   ctx.lineTo(innerR, ry + 140);
   ctx.stroke();
 
-  drawText(ctx, stats.distinctIngredients + ' 种', innerL, ry + 172, { size: 22, weight: 800, color: C.ink, maxWidth: 122, minSize: 16 });
-  drawText(ctx, '解锁食材', innerL, ry + 194, { size: 13, weight: 600, color: C.ink3 });
-  drawText(ctx, stats.unlockedBadgeIds.length + ' 枚', innerL + 150, ry + 172, { size: 22, weight: 800, color: C.ink, maxWidth: 118, minSize: 16 });
-  drawText(ctx, '解锁徽章', innerL + 150, ry + 194, { size: 13, weight: 600, color: C.ink3 });
+  drawText(ctx, stats.distinctIngredients + ' 种', innerL, ry + 174, { size: 24, weight: 600, color: C.ink, maxWidth: 122, minSize: 18 });
+  drawText(ctx, '解锁食材', innerL, ry + 196, { size: 15, weight: 600, color: C.ink3 });
+  drawText(ctx, stats.unlockedBadgeIds.length + ' 枚', innerL + 150, ry + 174, { size: 24, weight: 600, color: C.ink, maxWidth: 118, minSize: 18 });
+  drawText(ctx, '解锁徽章', innerL + 150, ry + 196, { size: 15, weight: 600, color: C.ink3 });
 }
 
 function drawFlameBadge(ctx: CanvasRenderingContext2D, cx: number, cy: number): void {
@@ -567,9 +567,9 @@ function drawHonor(ctx: CanvasRenderingContext2D, year: number, records: HotpotR
   drawFlameBadge(ctx, x + 46, y + 48);
   drawFlameBadge(ctx, x + w - 46, y + 48);
 
-  drawText(ctx, year + ' · 年度专属称号', W / 2, y + 34, { size: 14, weight: 700, color: '#B9532F', align: 'center' });
+  drawText(ctx, year + ' · 年度专属称号', W / 2, y + 34, { size: 18, weight: 600, color: '#8A4A2B', align: 'center' });
   const title = pickHonorTitle(records, stats);
-  drawText(ctx, '「' + title + '」', W / 2, y + 76, { size: 34, weight: 800, color: C.brand, align: 'center', maxWidth: 500, minSize: 22 });
+  drawText(ctx, '「' + title + '」', W / 2, y + 78, { size: 36, weight: 600, color: C.brand, align: 'center', maxWidth: 520, minSize: 26 });
 }
 
 function drawPoster(ctx: CanvasRenderingContext2D, input: { year: number; records: HotpotRecord[]; stats: YearStats }): void {
@@ -601,7 +601,7 @@ function drawPoster(ctx: CanvasRenderingContext2D, input: { year: number; record
   drawHonor(ctx, year, records, stats);
 
   // 落款
-  drawText(ctx, '来自 锅记 HotpotLog', W / 2, 1384, { size: 18, weight: 600, color: C.ink3, align: 'center' });
+  drawText(ctx, year + ' · 来自 锅记 HotpotLog', W / 2, 1384, { size: 20, weight: 600, color: C.ink3, align: 'center' });
 }
 
 export async function generateAnnualReportDataUrl(input: {

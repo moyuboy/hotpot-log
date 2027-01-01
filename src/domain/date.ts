@@ -33,6 +33,11 @@ export function formatChineseDate(s: string): string {
   return `${m}月${d}日`;
 }
 
+export function formatFullChineseDate(s: string): string {
+  const [y, m, d] = s.split('-').map(Number);
+  return `${y} 年 ${m} 月 ${d} 日`;
+}
+
 const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 export function weekdayLabel(s: string): string { return WEEKDAYS[parseLocalDate(s).getDay()]; }
 

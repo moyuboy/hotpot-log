@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { Info, X } from 'lucide-react';
 import { Sheet } from '../components/Overlay';
@@ -7,9 +7,9 @@ import { useAppStore } from '../store/useAppStore';
 const MAX_TARGET_COUNT = 3650;
 const MAX_BUDGET_CENTS = 1_000_000_000;
 
-const FIELD_LABEL: CSSProperties = { display: 'block', fontSize: 13.5, fontWeight: 700, color: 'var(--text)', letterSpacing: -0.1 };
+const FIELD_LABEL: CSSProperties = { display: 'block', fontSize: 13, fontWeight: 600, color: 'var(--text)', letterSpacing: -0.1 };
 const HELP_TEXT: CSSProperties = { marginTop: 6, fontSize: 12, color: 'var(--text-3)', lineHeight: 1.5 };
-const ERROR_TEXT: CSSProperties = { marginTop: 6, fontSize: 12.5, color: '#D93025', fontWeight: 600, lineHeight: 1.5 };
+const ERROR_TEXT: CSSProperties = { marginTop: 6, fontSize: 13, color: 'var(--danger)', fontWeight: 600, lineHeight: 1.5 };
 
 /** 分 -> 元输入框文本（整数金额不带小数，其余保留两位） */
 function centsToInput(cents: number | undefined): string {
@@ -122,7 +122,7 @@ export function GoalEditorSheet({ open, onClose, year }: { open: boolean; onClos
       }
     >
       <form id="goal-editor-form" onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-        <p className="tiny" style={{ fontSize: 12.5, lineHeight: 1.65 }}>
+        <p className="tiny" style={{ fontSize: 13, lineHeight: 1.65 }}>
           目标与预算都可以不设。想记录就记，年末回来看看这一年热气腾腾的轨迹；想给自己定个小目标也可以写在这里。
         </p>
 
@@ -140,7 +140,7 @@ export function GoalEditorSheet({ open, onClose, year }: { open: boolean; onClos
               placeholder="不设目标"
               aria-label="年度顿数目标（可选）"
               aria-invalid={showTargetError}
-              style={{ height: 56, borderRadius: 16, textAlign: 'center', fontWeight: 800, letterSpacing: 1, paddingRight: 44 }}
+              style={{ height: 56, borderRadius: 16, textAlign: 'center', fontWeight: 600, letterSpacing: 1, paddingRight: 44 }}
             />
             <span style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 13, color: 'var(--text-3)', pointerEvents: 'none' }}>顿</span>
           </div>
