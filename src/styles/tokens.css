@@ -1,5 +1,6 @@
 :root {
   --brand: #E23E22;
+  --brand-fill: #D6391E;
   --brand-press: #C32F16;
   --brand-soft: rgba(226, 62, 34, 0.10);
   --brand-soft-strong: rgba(226, 62, 34, 0.18);
@@ -15,7 +16,7 @@
   --surface-muted-2: #EAE2D8;
   --text: #261A14;
   --text-2: #6E5E54;
-  --text-3: #9B8B80;
+  --text-3: #7B6B5F;
   --border: rgba(110, 78, 55, 0.10);
   --border-strong: rgba(110, 78, 55, 0.18);
   --glass-bg: rgba(250, 246, 240, 0.82);
@@ -35,8 +36,9 @@
 }
 
 :root[data-theme='dark'] {
-  --brand: #FF5438;
-  --brand-press: #E23E22;
+  --brand: #FF6A4D;
+  --brand-fill: #C83A20;
+  --brand-press: #B5311A;
   --brand-soft: rgba(255, 84, 56, 0.16);
   --brand-soft-strong: rgba(255, 84, 56, 0.26);
   --orange: #FF8F5E;
@@ -51,7 +53,7 @@
   --surface-muted-2: #3A2D24;
   --text: #F5EDE4;
   --text-2: #B8A798;
-  --text-3: #8C7B6E;
+  --text-3: #A9998B;
   --border: rgba(255, 220, 190, 0.08);
   --border-strong: rgba(255, 220, 190, 0.15);
   --glass-bg: rgba(23, 18, 15, 0.84);

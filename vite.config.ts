@@ -25,6 +25,18 @@ export default defineConfig(({ mode }) => {
     base,
     server: { host: '0.0.0.0', port: 5173 },
     preview: { host: '0.0.0.0', port: 4173 },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) return 'vendor-react';
+            if (id.includes('node_modules/lucide-react')) return 'vendor-icons';
+            if (id.includes('node_modules/idb') || id.includes('node_modules/zustand')) return 'vendor-data';
+            return undefined;
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       qwenProxyPlugin(),

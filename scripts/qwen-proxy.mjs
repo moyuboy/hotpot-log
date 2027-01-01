@@ -1,4 +1,5 @@
 // 通义千问（阿里云百炼 DashScope）本地/生产同源代理
+// 安全约束：禁止把服务端 DASHSCOPE_API_KEY 发往客户端可控的上游地址；代理上游仅限百炼官方域名
 const DEFAULT_BASE = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
 const MAX_BODY_BYTES = 16 * 1024 * 1024; // 16MB 上限，防止超大图片占满内存
 
@@ -28,14 +29,40 @@ async function readBody(req) {
   });
 }
 
-function resolveTargetUrl(rawBase) {
-  const clean = String(rawBase || DEFAULT_BASE).trim().replace(/\/+$/, '');
+export function isOfficialDashscopeBase(rawBase) {
+  try {
+    const u = new URL(String(rawBase || '').trim());
+    if (u.protocol !== 'https:') return false;
+    if (u.username || u.password) return false;
+    const h = u.hostname.toLowerCase();
+    const officialHost = h === 'dashscope.aliyuncs.com' || h === 'dashscope-intl.aliyuncs.com' || h.endsWith('.maas.aliyuncs.com');
+    if (!officialHost) return false;
+    const cleanPath = u.pathname.replace(/\/+$/, '');
+    return cleanPath === '/compatible-mode/v1' || cleanPath.startsWith('/compatible-mode/');
+  } catch { return false; }
+}
+
+function resolveTargetUrl(base) {
+  const clean = String(base || DEFAULT_BASE).trim().replace(/\/+$/, '');
   const u = new URL(clean);
-  const isLocalHttp = u.protocol === 'http:' && (u.hostname === '127.0.0.1' || u.hostname === 'localhost');
-  if (u.protocol !== 'https:' && !isLocalHttp) {
-    throw new Error('接口地址必须使用 HTTPS（本地调试 localhost 除外）');
-  }
+  if (u.protocol !== 'https:') throw Object.assign(new Error('接口地址必须使用 HTTPS'), { statusCode: 400 });
   return clean.endsWith('/chat/completions') ? clean : `${clean}/chat/completions`;
+}
+
+function isLoopbackSocket(req) {
+  const addr = String(req.socket?.remoteAddress || '');
+  return addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+}
+
+function isSameOrigin(req) {
+  const origin = req.headers.origin;
+  // 非浏览器请求没有 Origin：只有当连接来自本机回环时才允许使用服务端 Key，防止局域网/公网脚本匿名消耗额度
+  if (!origin || typeof origin !== 'string') return isLoopbackSocket(req);
+  try {
+    const o = new URL(origin);
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    return o.host === host;
+  } catch { return false; }
 }
 
 export async function handleQwenProxy(req, res) {
@@ -66,13 +93,38 @@ export async function handleQwenProxy(req, res) {
       return true;
     }
     const headerKey = req.headers['x-qwen-api-key'];
-    const apiKey = (typeof headerKey === 'string' && headerKey.trim()) ? headerKey.trim() : (process.env.DASHSCOPE_API_KEY || '').trim();
+    const clientKey = (typeof headerKey === 'string' && headerKey.trim()) ? headerKey.trim() : '';
+    const serverKey = (process.env.DASHSCOPE_API_KEY || '').trim();
+    const usingServerKey = !clientKey;
+    const apiKey = clientKey || serverKey;
     if (!apiKey) {
       sendJson(res, 401, { error: { code: 'missing_api_key', message: '未配置百炼 API Key，请在「我的 → AI 识图设置」中填写，或在环境变量 DASHSCOPE_API_KEY 中设置' } });
       return true;
     }
+    if (usingServerKey && !isSameOrigin(req)) {
+      sendJson(res, 403, { error: { code: 'forbidden_origin', message: '跨站请求禁止使用服务端 API Key，请在同源页面内操作或填写自己的 Key' } });
+      return true;
+    }
+
     const headerBase = req.headers['x-qwen-base-url'];
-    const targetUrl = resolveTargetUrl(typeof headerBase === 'string' && headerBase.trim() ? headerBase : (process.env.QWEN_BASE_URL || DEFAULT_BASE));
+    const clientBase = (typeof headerBase === 'string' && headerBase.trim()) ? headerBase.trim() : '';
+    const serverBase = (process.env.QWEN_BASE_URL || DEFAULT_BASE).trim();
+    let chosenBase;
+    if (usingServerKey) {
+      // 使用服务端 Key 时彻底忽略客户端指定的上游地址，只能请求管理员配置的上游
+      chosenBase = serverBase;
+    } else {
+      if (clientBase) {
+        if (!isOfficialDashscopeBase(clientBase)) {
+          sendJson(res, 400, { error: { code: 'invalid_base_url', message: '同源代理仅支持百炼官方接口域名（dashscope.aliyuncs.com 等）；自定义接口地址请关闭同源代理后直连' } });
+          return true;
+        }
+        chosenBase = clientBase;
+      } else {
+        chosenBase = serverBase;
+      }
+    }
+    const targetUrl = resolveTargetUrl(chosenBase);
     const payload = {
       ...body,
       model: typeof body.model === 'string' && body.model.trim() ? body.model.trim() : (process.env.QWEN_MODEL || 'qwen-vl-plus'),

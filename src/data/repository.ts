@@ -52,14 +52,40 @@ export const repository = {
     await db.put('records', rec);
     return rec;
   },
-  async deleteRecord(id: string): Promise<void> {
+  async deleteRecord(id: string, options: { keepPhotos?: boolean } = {}): Promise<void> {
     const db = await getDB();
+    if (options.keepPhotos) {
+      // 保留照片以便「撤销删除」完整恢复；无引用照片由 pruneOrphanPhotos 在下次初始化时清理
+      await db.delete('records', id);
+      return;
+    }
     const existing = await db.get('records', id);
     const tx = db.transaction(['records', 'photos'], 'readwrite');
     await tx.objectStore('records').delete(id);
     if (existing?.photoIds?.length) {
       for (const pid of existing.photoIds) await tx.objectStore('photos').delete(pid);
     }
+    await tx.done;
+  },
+  async pruneOrphanPhotos(): Promise<number> {
+    const db = await getDB();
+    const [records, photos] = await Promise.all([db.getAll('records'), db.getAll('photos')]);
+    const referenced = new Set<string>();
+    for (const r of records) for (const pid of r.photoIds || []) referenced.add(pid);
+    const orphans = photos.filter(p => !referenced.has(p.id)).map(p => p.id);
+    if (orphans.length) await this.deletePhotos(orphans);
+    return orphans.length;
+  },
+  // 原子替换导入（records/photos/goals/sauces 在同一个 IndexedDB 事务中提交，避免半途失败丢数据）
+  async replaceAllDataAtomic(input: { records: HotpotRecord[]; photos: PhotoEntry[]; goals: YearGoal[]; sauces: SauceRecipe[] }): Promise<void> {
+    const db = await getDB();
+    const tx = db.transaction(['records', 'photos', 'goals', 'sauces'], 'readwrite');
+    await tx.objectStore('records').clear();
+    await tx.objectStore('photos').clear();
+    for (const r of input.records) await tx.objectStore('records').put(r);
+    for (const p of input.photos) await tx.objectStore('photos').put(p);
+    for (const g of input.goals) await tx.objectStore('goals').put(g);
+    for (const s of input.sauces) await tx.objectStore('sauces').put(s);
     await tx.done;
   },
   async getGoals(): Promise<Record<number, YearGoal>> {
@@ -124,17 +150,38 @@ export const repository = {
     const yearNow = new Date().getFullYear();
     const defaults: AppSettings = { selectedYear: yearNow, theme: 'light', seasonMode: false, ai: defaultAiSettings() };
     if (!row || !row.value) return defaults;
-    const saved = row.value as Partial<AppSettings>;
+    const saved = (row.value && typeof row.value === 'object' ? row.value : {}) as Partial<AppSettings>;
+    const rawAi = (saved.ai && typeof saved.ai === 'object' ? saved.ai : {}) as Partial<AppSettings['ai']>;
+    const themes: AppSettings['theme'][] = ['light', 'dark', 'system'];
+    const ai = {
+      ...defaults.ai,
+      apiKey: typeof rawAi.apiKey === 'string' ? rawAi.apiKey : defaults.ai.apiKey,
+      model: typeof rawAi.model === 'string' && rawAi.model.trim() ? rawAi.model.trim().slice(0, 80) : defaults.ai.model,
+      baseUrl: typeof rawAi.baseUrl === 'string' && rawAi.baseUrl.trim() ? rawAi.baseUrl.trim().slice(0, 300) : defaults.ai.baseUrl,
+      useProxy: typeof rawAi.useProxy === 'boolean' ? rawAi.useProxy : defaults.ai.useProxy,
+      autoRecognize: typeof rawAi.autoRecognize === 'boolean' ? rawAi.autoRecognize : defaults.ai.autoRecognize,
+    };
     return {
-      ...defaults,
-      ...saved,
       selectedYear: saved.selectedYear && saved.selectedYear >= 2000 && saved.selectedYear <= 2100 ? saved.selectedYear : yearNow,
-      ai: { ...defaults.ai, ...(saved.ai || {}) },
+      theme: typeof saved.theme === 'string' && themes.includes(saved.theme as AppSettings['theme']) ? saved.theme as AppSettings['theme'] : defaults.theme,
+      seasonMode: saved.seasonMode === true,
+      dismissedInstallHint: saved.dismissedInstallHint === true,
+      ai,
     };
   },
   async putSettings(settings: AppSettings): Promise<void> {
     const db = await getDB();
     await db.put('meta', { key: SETTINGS_KEY, value: settings });
+  },
+  // 合并导入单事务写入（不清空现有数据），避免部分成功导致记录与照片不一致
+  async mergeImportBundleAtomic(input: { records: HotpotRecord[]; photos: PhotoEntry[]; goals: YearGoal[]; sauces: SauceRecipe[] }): Promise<void> {
+    const db = await getDB();
+    const tx = db.transaction(['records', 'photos', 'goals', 'sauces'], 'readwrite');
+    for (const r of input.records) await tx.objectStore('records').put(r);
+    for (const p of input.photos) await tx.objectStore('photos').put(p);
+    for (const g of input.goals) await tx.objectStore('goals').put(g);
+    for (const s of input.sauces) await tx.objectStore('sauces').put(s);
+    await tx.done;
   },
   async putRecordsBulk(records: HotpotRecord[]): Promise<void> {
     if (!records.length) return;

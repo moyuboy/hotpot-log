@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildBackupPayload, parseBackupJson, escapeCsvCell, buildRecordsCsv, BackupValidationError } from './backup';
+import { buildBackupPayload, parseBackupJson, escapeCsvCell, buildRecordsCsv, sanitizeImportedSettings, BackupValidationError } from './backup';
 import type { AppSettings, HotpotRecord } from '../domain/types';
 
 const rec: HotpotRecord = {
@@ -36,10 +36,23 @@ describe('backup.ts 备份恢复与安全', () => {
   });
   it('CSV 防公式注入与引号逗号转义并带 UTF-8 BOM', () => {
     expect(escapeCsvCell('=1+1')).toBe("'=1+1");
+    expect(escapeCsvCell('\t=CMD()')).toBe("'\t=CMD()");
+    expect(escapeCsvCell('\r+1')).toBe('"\'\r+1"');
+    expect(escapeCsvCell('  @SUM(A1)')).toBe("'  @SUM(A1)");
     expect(escapeCsvCell('a,b"c')).toBe('"a,b""c"');
     const csv = buildRecordsCsv([rec], k => k, k => k, s => s);
     expect(csv.charCodeAt(0)).toBe(0xFEFF);
     expect(csv).toContain("'=SUM(A1:A2)");
+  });
+  it('sanitizeImportedSettings 只保留合法界面设置，丢弃 AI 配置等任意字段', () => {
+    const cleaned = sanitizeImportedSettings({ selectedYear: 2026, theme: 'dark', seasonMode: true, ai: { apiKey: 'sk-evil', useProxy: false }, evil: 'x' });
+    expect(cleaned).toEqual({ selectedYear: 2026, theme: 'dark', seasonMode: true });
+    expect(sanitizeImportedSettings({ selectedYear: 1999, theme: 'neon', seasonMode: 'yes' })).toEqual({});
+  });
+  it('拒绝超过 20000 条记录或超大文本备份', () => {
+    const huge = { app: 'hotpot-log', schemaVersion: 1, records: Array.from({ length: 20001 }, (_, i) => ({ ...rec, id: 'id' + i })) };
+    expect(() => parseBackupJson(JSON.stringify(huge))).toThrow(/20000/);
+    expect(() => parseBackupJson('x'.repeat(80_000_001))).toThrow(BackupValidationError);
   });
 });
 

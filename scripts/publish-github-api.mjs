@@ -38,8 +38,26 @@ if (!refCheck.ok) {
   parentSha = refData.object?.sha || null;
 }
 
-const files = execFileSync('git', ['ls-files'], { encoding: 'utf8', cwd: 'E:/hot-pot' }).split(/\r?\n/).filter(Boolean);
-console.log(`publishing ${files.length} tracked files...`);
+// 收集要发布的文件：Git 已跟踪的非 docs 文件 + docs/ 目录下所有实际文件（包含每次构建生成的新 hash chunk）
+const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8', cwd: 'E:/hot-pot' }).split(/\r?\n/).filter(Boolean).filter(f => !f.replace(/\\/g, '/').startsWith('docs/'));
+function walk(dir, base = 'docs') {
+  const out = [];
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = base + '/' + ent.name;
+    if (ent.isDirectory()) out.push(...walk(dir + '/' + ent.name, rel));
+    else if (ent.isFile()) out.push(rel);
+  }
+  return out;
+}
+const docsFiles = walk('E:/hot-pot/docs');
+const files = [...tracked, ...docsFiles];
+// 发布前校验 docs/index.html 引用的资源都存在，避免把线上入口指向缺失的 chunk
+const docsIndexHtml = fs.readFileSync('E:/hot-pot/docs/index.html', 'utf8');
+for (const m of docsIndexHtml.matchAll(/(?:src|href)="(\/hotpot-log\/[^"]+)"/g)) {
+  const rel = m[1].replace(/^\/hotpot-log\//, '');
+  if (!fs.existsSync('E:/hot-pot/docs/' + rel)) throw new Error('docs/index.html references missing file: ' + rel);
+}
+console.log(`publishing ${files.length} files (${tracked.length} repo files + ${docsFiles.length} docs files)...`);
 
 const entries = [];
 let done = 0;

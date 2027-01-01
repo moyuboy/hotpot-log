@@ -105,7 +105,23 @@ export function App() {
         </div>
 
         <nav className="tabbar glass" aria-label="底部导航">
-          {tabs.map(t => {
+          {tabs.slice(0, 2).map(t => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button key={t.id} type="button" className={`tabbar-item${active ? ' active' : ''}`} onClick={() => setTab(t.id)} aria-current={active ? 'page' : undefined} data-testid={`tab-${t.id}`}>
+                <Icon size={22} strokeWidth={active ? 2.4 : 1.9} />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+          <div className="tabbar-plus-wrap">
+            <button type="button" className="tabbar-plus" onClick={() => openNewRecord()} aria-label="记一锅" data-testid="fab-add">
+              <Plus size={26} strokeWidth={2.8} />
+            </button>
+            <span className="tabbar-plus-label">记一锅</span>
+          </div>
+          {tabs.slice(2).map(t => {
             const Icon = t.icon;
             const active = activeTab === t.id;
             return (
@@ -116,12 +132,6 @@ export function App() {
             );
           })}
         </nav>
-
-        {!recordFormOpen && (
-          <button type="button" className="fab-add btn-primary" onClick={() => openNewRecord()} data-testid="fab-add" style={{ minHeight: 46, padding: '0 18px', fontSize: 14.5 }}>
-            <Plus size={19} strokeWidth={2.8} /> 记一锅
-          </button>
-        )}
 
         <RecordFormSheet />
         <RecordDetailSheet recordId={detailRecordId} />

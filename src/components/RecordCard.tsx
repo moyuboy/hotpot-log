@@ -33,7 +33,7 @@ export function RecordCard({ record, photos, onClick, compact = false }: {
                 <span>{formatChineseDate(record.date)} · {weekdayLabel(record.date)}</span>
                 <span>·</span>
                 <span>{SCENE_LABELS[record.scene] || '堂食'}</span>
-                {record.isSample && <span className="pill" style={{ background: 'rgba(242,184,75,0.18)', color: '#A87116', padding: '1px 6px', fontSize: 10 }}>示例</span>}
+                {record.isSample && <span className="pill" style={{ background: 'var(--surface-muted)', color: 'var(--text-2)', padding: '1px 6px', fontSize: 10 }}>示例</span>}
               </div>
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -44,7 +44,7 @@ export function RecordCard({ record, photos, onClick, compact = false }: {
           <div className="flex between" style={{ marginTop: 9, flexWrap: 'wrap', gap: 6 }}>
             <div className="flex" style={{ gap: 5, flexWrap: 'wrap' }}>
               {record.broths.slice(0, 3).map(b => (
-                <span key={b} className="pill" style={{ background: `${brothColor(b)}1A`, color: brothColor(b) }}>{brothLabel(b)}</span>
+                <span key={b} className="pill" style={{ background: 'var(--surface-muted)', color: 'var(--text-2)', gap: 4 }}><i aria-hidden="true" style={{ width: 6, height: 6, borderRadius: '50%', background: brothColor(b), display: 'inline-block', flexShrink: 0 }} />{brothLabel(b)}</span>
               ))}
               <SpicyPeppers level={record.spicyLevel} size={12} />
             </div>

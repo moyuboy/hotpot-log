@@ -66,11 +66,14 @@ const server = http.createServer(async (req, res) => {
   fs.createReadStream(filePath).pipe(res);
 });
 
-server.listen(port, '0.0.0.0', () => {
-  console.log(`锅记生产服务已启动: http://localhost:${port}`);
-  for (const infos of Object.values(os.networkInterfaces())) {
-    for (const info of infos || []) {
-      if (info.family === 'IPv4' && !info.internal) console.log(`局域网手机访问: http://${info.address}:${port}`);
+const host = process.env.HOST || '127.0.0.1';
+server.listen(port, host, () => {
+  console.log(`锅记本地服务已启动: http://localhost:${port}（仅本机可访问；如需局域网/隧道访问请设置 HOST=0.0.0.0）`);
+  if (host === '0.0.0.0') {
+    for (const infos of Object.values(os.networkInterfaces())) {
+      for (const info of infos || []) {
+        if (info.family === 'IPv4' && !info.internal) console.log(`局域网手机访问: http://${info.address}:${port}`);
+      }
     }
   }
 });

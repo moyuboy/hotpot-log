@@ -51,43 +51,66 @@ export function HeatmapGrid({ year, cells, weeks, monthLabels, onSelectDate, sel
     if (c.weekday >= 0 && c.weekday < 7 && c.weekIndex < weeks) grid[c.weekday][c.weekIndex] = { date: c.date, count: c.count };
   }
   const colorFor = (count: number) => {
-    if (count <= 0) return 'var(--surface-muted)';
+    if (count <= 0) return 'var(--surface-muted-2)';
     if (count === 1) return '#F5A68E';
     if (count === 2) return '#EC6746';
     return '#B92316';
   };
   const labels = ['一', '', '三', '', '五', '', '日'];
+  const CELL = 11, GAP = 3;
+  const gridMinWidth = weeks * CELL + Math.max(0, weeks - 1) * GAP;
   return (
-    <div style={{ overflowX: 'auto', paddingBottom: 4 }} className="no-scrollbar">
-      <div style={{ display: 'flex', gap: 8, minWidth: 340 }}>
-        <div style={{ display: 'grid', gridTemplateRows: 'repeat(7, 12px)', rowGap: 3, fontSize: 9, color: 'var(--text-3)', paddingTop: 17, flexShrink: 0 }}>
-          {labels.map((l, i) => <span key={i} style={{ lineHeight: '12px' }}>{l}</span>)}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ position: 'relative', height: 14, marginBottom: 3, fontSize: 9, color: 'var(--text-3)' }}>
-            {monthLabels.map(m => <span key={m.month} style={{ position: 'absolute', left: `${(m.weekIndex / Math.max(1, weeks)) * 100}%` }}>{m.month}月</span>)}
+    <div>
+      <div style={{ overflowX: 'auto', paddingBottom: 2 }} className="no-scrollbar" data-testid="heatmap-scroll">
+        <div style={{ display: 'flex', gap: 6, width: 'max-content', minWidth: '100%' }}>
+          <div style={{ display: 'grid', gridTemplateRows: `repeat(7, ${CELL}px)`, rowGap: GAP, fontSize: 10, color: 'var(--text-3)', paddingTop: 16, flexShrink: 0 }} aria-hidden="true">
+            {labels.map((l, i) => <span key={i} style={{ lineHeight: `${CELL}px`, width: 12 }}>{l}</span>)}
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeks}, minmax(8px, 1fr))`, gap: 3 }}>
-            {Array.from({ length: weeks }, (_, w) => (
-              <div key={w} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 12px)', gap: 3 }}>
-                {grid.map((row, wd) => {
-                  const cell = row[w];
-                  if (!cell || !cell.date) return <span key={wd} />;
-                  const isSel = selectedDate === cell.date;
-                  return (
-                    <button key={wd} type="button" aria-label={`${cell.date} 吃了 ${cell.count} 顿火锅`} onClick={() => cell.date && onSelectDate?.(cell.date)}
-                      style={{ width: '100%', height: 12, minHeight: 12, padding: 0, borderRadius: 3, background: colorFor(cell.count), outline: isSel ? '2px solid var(--text)' : 'none', outlineOffset: 1, transform: 'none' }} />
-                  );
-                })}
-              </div>
-            ))}
+          <div style={{ width: gridMinWidth, flexShrink: 0 }}>
+            <div style={{ position: 'relative', height: 13, marginBottom: 3, fontSize: 10, color: 'var(--text-3)' }} aria-hidden="true">
+              {monthLabels.map((m, i) => {
+                const nextLeft = i + 1 < monthLabels.length ? monthLabels[i + 1].weekIndex : weeks;
+                const safeWeek = Math.min(m.weekIndex, Math.max(0, weeks - 1));
+                void nextLeft;
+                return (
+                  <span key={m.month} style={{ position: 'absolute', left: safeWeek * (CELL + GAP), whiteSpace: 'nowrap' }}>
+                    {m.month}月
+                  </span>
+                );
+              })}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${weeks}, ${CELL}px)`, gap: GAP }}>
+              {Array.from({ length: weeks }, (_, w) => (
+                <div key={w} style={{ display: 'grid', gridTemplateRows: `repeat(7, ${CELL}px)`, gap: GAP }}>
+                  {grid.map((row, wd) => {
+                    const cell = row[w];
+                    if (!cell || !cell.date) return <span key={wd} />;
+                    const isSel = selectedDate === cell.date;
+                    return (
+                      <button
+                        key={wd}
+                        type="button"
+                        aria-label={`${cell.date} 吃了 ${cell.count} 顿火锅`}
+                        aria-pressed={isSel}
+                        tabIndex={cell.count > 0 || isSel ? 0 : -1}
+                        onClick={() => cell.date && onSelectDate?.(cell.date)}
+                        style={{ width: CELL, height: CELL, minHeight: CELL, padding: 0, borderRadius: 3, background: colorFor(cell.count), outline: isSel ? '2px solid var(--text)' : 'none', outlineOffset: 1, transform: 'none' }}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 5, marginTop: 8, fontSize: 10.5, color: 'var(--text-3)' }}>
-        <span>{year} · 少</span>
-        {[0, 1, 2, 3].map(n => <span key={n} style={{ width: 11, height: 11, borderRadius: 3, background: colorFor(n) }} />) }
-        <span>多</span>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8, fontSize: 10.5, color: 'var(--text-3)' }}>
+        <span>← 左右滑动查看全年 →</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          <span>{year} · 少</span>
+          {[0, 1, 2, 3].map(n => <span key={n} style={{ width: 11, height: 11, borderRadius: 3, background: colorFor(n) }} />) }
+          <span>多</span>
+        </span>
       </div>
     </div>
   );

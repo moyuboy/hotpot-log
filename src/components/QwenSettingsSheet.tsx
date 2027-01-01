@@ -186,7 +186,7 @@ export function QwenSettingsSheet({ open, onClose }: { open: boolean; onClose: (
           </div>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 5, fontSize: 11.5, color: 'var(--text-3)', lineHeight: 1.6, marginTop: 7 }}>
             <ShieldCheck size={13} color="var(--green)" style={{ marginTop: 2, flexShrink: 0 }} />
-            <span>Key 仅保存在本机浏览器 IndexedDB 中，不会上传第三方；导出备份时也不会包含 Key。</span>
+            <span>Key 仅保存在本机浏览器 IndexedDB 中，不会写入导出备份；调用识图时，照片与 Key 会发送给阿里云百炼（自建同源代理模式下经你的服务器转发）。</span>
           </div>
           {draft.useProxy && !draft.apiKey.trim() && (
             <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 10, background: 'var(--green-soft)', fontSize: 12, color: 'var(--text-2)', lineHeight: 1.6 }}>
@@ -312,7 +312,7 @@ export function QwenSettingsSheet({ open, onClose }: { open: boolean; onClose: (
                 style={{ minHeight: 44, fontSize: 14 }}
               />
               <div style={{ fontSize: 11.5, color: 'var(--text-3)', lineHeight: 1.6, marginTop: 6 }}>
-                默认 {DEFAULT_QWEN_BASE_URL}，一般无需修改。开启同源代理时，自定义地址会通过 x-qwen-base-url 交给代理转发（仅支持 HTTPS，本地调试除外）。
+                默认 {DEFAULT_QWEN_BASE_URL}，一般无需修改。同源代理仅支持百炼官方 HTTPS 域名（dashscope.aliyuncs.com 等）；自定义接口地址请关闭「使用同源代理」后由浏览器直连。
               </div>
             </div>
           )}

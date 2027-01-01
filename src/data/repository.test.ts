@@ -60,5 +60,33 @@ describe('IndexedDB 仓储持久化与配对契约', () => {
     await repository.deleteRecord(rec.id);
     expect((await repository.getPhotos()).length).toBe(0);
   });
+
+  it('keepPhotos 删除保留照片供撤销恢复；pruneOrphanPhotos 清理无引用孤儿照片', async () => {
+    await repository.putPhotos([{ id: 'p-keep', dataUrl: 'data:image/jpeg;base64,abc', width: 10, height: 10, byteSize: 3, createdAt: 1 }]);
+    const rec = await repository.putRecord({ date: '2027-03-02', scene: 'dine_in', shopName: '店', broths: ['bone'], spicyLevel: 0, ingredients: [], amountCents: 1000, peopleCount: 1, rating: 5, photoIds: ['p-keep'] });
+    await repository.deleteRecord(rec.id, { keepPhotos: true });
+    expect((await repository.getAllRecords()).length).toBe(0);
+    expect((await repository.getPhotos()).some(p => p.id === 'p-keep')).toBe(true);
+    // 撤销：把记录放回，照片仍在
+    await repository.putRecordsBulk([rec]);
+    expect(await repository.pruneOrphanPhotos()).toBe(0);
+    expect((await repository.getPhotos()).some(p => p.id === 'p-keep')).toBe(true);
+    // 真正删除后孤儿照片被清理
+    await repository.deleteRecord(rec.id, { keepPhotos: true });
+    expect(await repository.pruneOrphanPhotos()).toBe(1);
+    expect((await repository.getPhotos()).length).toBe(0);
+  });
+
+  it('replaceAllDataAtomic 在单事务内整体替换 records/photos/goals/sauces', async () => {
+    await repository.putRecord({ date: '2027-01-01', scene: 'home', shopName: '旧店', broths: ['bone'], spicyLevel: 0, ingredients: [], amountCents: 1000, peopleCount: 1, rating: 5 });
+    const newRec = { id: 'new-1', schemaVersion: 1 as const, date: '2027-05-01', scene: 'dine_in' as const, shopName: '新店', broths: ['tomato'], spicyLevel: 1 as const, ingredients: [], amountCents: 5000, peopleCount: 2, rating: 5, createdAt: 1, updatedAt: 1 };
+    await repository.replaceAllDataAtomic({ records: [newRec], photos: [{ id: 'np', dataUrl: 'data:image/jpeg;base64,abc', width: 1, height: 1, byteSize: 1, createdAt: 1 }], goals: [{ year: 2027, targetCount: 60 }], sauces: [{ id: 's1', name: '香油碟', items: ['香油'], createdAt: 1 }] });
+    const all = await repository.getAllRecords();
+    expect(all.length).toBe(1);
+    expect(all[0].shopName).toBe('新店');
+    expect((await repository.getPhotos()).length).toBe(1);
+    expect((await repository.getGoals())[2027].targetCount).toBe(60);
+    expect((await repository.getSauces()).length).toBe(1);
+  });
 });
 

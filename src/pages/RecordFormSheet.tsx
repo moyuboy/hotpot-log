@@ -216,11 +216,14 @@ function normalizeCustomIngredient(raw: string): string {
 }
 
 // 合并预填：只覆盖识别出的非空字段，不整表替换用户已填内容
-function applyRecognition(prev: FormDraft, rec: HotpotRecognition): FormDraft {
+function applyRecognition(prev: FormDraft, rec: HotpotRecognition, force = false): FormDraft {
+  // 模型明确判定不是火锅时不自动填入，避免误识别污染记录；由用户点击「仍然填入」才应用
+  if (rec.isHotpot === false && !force) return prev;
   const next: FormDraft = { ...prev, aiRecognized: true };
   if (rec.scene) next.scene = rec.scene;
   const shop = typeof rec.shopName === 'string' ? rec.shopName.trim() : '';
-  if (shop) next.shopName = shop.slice(0, 60);
+  // 不覆盖用户已经手动填写的店名
+  if (shop && !prev.shopName.trim()) next.shopName = shop.slice(0, 60);
   if (next.scene === 'home' && !next.shopName.trim()) next.shopName = '家里厨房';
   if (Array.isArray(rec.broths) && rec.broths.length > 0) {
     const broths: string[] = [];
@@ -243,8 +246,10 @@ function applyRecognition(prev: FormDraft, rec: HotpotRecognition): FormDraft {
     }
     if (keys.length > 0) next.ingredients = keys;
   }
+  // 不覆盖用户已经手动输入的金额（空或 0 时才带入）
   if (typeof rec.amountCents === 'number' && Number.isFinite(rec.amountCents) && rec.amountCents > 0) {
-    next.amountYuanText = (rec.amountCents / 100).toFixed(2);
+    const prevAmount = prev.amountYuanText.trim();
+    if (!prevAmount || prevAmount === '0' || prevAmount === '0.00') next.amountYuanText = (rec.amountCents / 100).toFixed(2);
   }
   if (typeof rec.peopleCount === 'number' && Number.isFinite(rec.peopleCount)) {
     const people = Math.round(rec.peopleCount);
@@ -315,6 +320,7 @@ export function RecordFormSheet() {
   const [customBroth, setCustomBroth] = useState('');
   const [customIngredient, setCustomIngredient] = useState('');
   const [saving, setSaving] = useState(false);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
 
   const initialSnapshotRef = useRef('');
   const abortRef = useRef<AbortController | null>(null);
@@ -323,6 +329,7 @@ export function RecordFormSheet() {
   const opSeqRef = useRef(0);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const albumInputRef = useRef<HTMLInputElement>(null);
+  const brothSectionRef = useRef<HTMLDivElement>(null);
 
   // 每次打开 / 切换编辑对象时重置整个表单
   useEffect(() => {
@@ -352,6 +359,7 @@ export function RecordFormSheet() {
     setCustomBroth('');
     setCustomIngredient('');
     setSaving(false);
+    setSubmitAttempted(false);
     busyRef.current = false;
     recognizeSeqRef.current += 1;
     opSeqRef.current += 1;
@@ -367,11 +375,14 @@ export function RecordFormSheet() {
   const amountCentsPreview = yuanToCents(draft.amountYuanText);
   const perCap = perCapitaCents(amountCentsPreview, draft.peopleCount);
   const dateValid = isValidDateString(draft.date);
-  const validationHint = !dateValid
-    ? '请选择有效的用餐日期'
-    : draft.broths.length === 0
-      ? '还差一步：至少选择一种锅底'
-      : '';
+  const brothMissing = submitAttempted && draft.broths.length === 0;
+  const validationHint = !submitAttempted
+    ? ''
+    : !dateValid
+      ? '请选择有效的用餐日期'
+      : draft.broths.length === 0
+        ? '还差一步：至少选择一种锅底'
+        : '';
 
   const lastRecord = useMemo(() => {
     const candidates = records.filter(r => !r.isSample && r.ingredients.length > 0 && r.id !== editingRecordId);
@@ -453,6 +464,7 @@ export function RecordFormSheet() {
   };
 
   async function executeRecognition(photos: PhotoEntry[]) {
+    if (!useAppStore.getState().recordFormOpen) return;
     const imageDataUrls = photos.slice(0, 4)
       .map(p => p.thumbDataUrl || p.dataUrl)
       .filter(u => typeof u === 'string' && u.startsWith('data:image/'));
@@ -524,6 +536,8 @@ export function RecordFormSheet() {
           errorMessages.push(err instanceof Error ? err.message : '图片处理失败');
         }
       }
+      // 压缩期间用户可能关闭表单或取消操作：立即放弃，不写库、不发起识别
+      if (opSeqRef.current !== opId || !useAppStore.getState().recordFormOpen) return;
       if (entries.length === 0) {
         const message = errorMessages[0] || '图片处理失败，请换一张试试';
         setUploadError(message);
@@ -534,10 +548,18 @@ export function RecordFormSheet() {
       try {
         await savePhotosToCache(entries);
       } catch (err) {
+        if (opSeqRef.current !== opId) return;
         const message = err instanceof Error ? err.message : '照片写入本地失败';
         setUploadError('照片保存失败：' + message);
         showToast('照片保存失败：' + message, 'error');
         setAiPhase('idle');
+        return;
+      }
+      // 照片落库后再次校验：若表单已关闭/操作已取消，清理刚写入的未引用照片并退出，绝不继续自动识图
+      if (opSeqRef.current !== opId || !useAppStore.getState().recordFormOpen) {
+        for (const e of entries) {
+          await useAppStore.getState().removeUnreferencedPhoto(e.id).catch(() => {});
+        }
         return;
       }
       const nextPhotos = [...previewPhotos, ...entries].slice(0, 4);
@@ -550,6 +572,7 @@ export function RecordFormSheet() {
       if (errorMessages.length > 0) {
         setUploadError(String(errorMessages.length) + ' 张图片处理失败：' + errorMessages[0]);
       }
+      if (opSeqRef.current !== opId || !useAppStore.getState().recordFormOpen) return;
       const ai = useAppStore.getState().settings.ai;
       const canAuto = ai.autoRecognize && (Boolean(ai.apiKey.trim()) || ai.useProxy);
       if (canAuto) {
@@ -702,12 +725,15 @@ export function RecordFormSheet() {
       showToast('图片还在处理中，请稍候再保存', 'info');
       return;
     }
+    setSubmitAttempted(true);
     if (!isValidDateString(draft.date)) {
       showToast('请选择有效的用餐日期', 'error');
       return;
     }
     if (draft.broths.length === 0) {
       showToast('请至少选择一种锅底（可多选拼锅）', 'error');
+      brothSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => brothSectionRef.current?.querySelector('button')?.focus(), 320);
       return;
     }
     // 保存时中止仍在进行的识别，避免结果回写已提交的表单
@@ -871,7 +897,24 @@ export function RecordFormSheet() {
                   </div>
                 </div>
               )}
-              <div className="tiny" style={{ marginTop: 6 }}>已合并进下方表单 · 如与照片不符可直接修改</div>
+              {recognition.isHotpot === false ? (
+                <div style={{ marginTop: 8 }}>
+                  <div className="tiny">这张照片不像火锅场景，识别结果没有自动填入表单。</div>
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    style={{ minHeight: 36, marginTop: 8, fontSize: 12.5, padding: '0 12px' }}
+                    onClick={() => {
+                      setDraft(prev => applyRecognition(prev, recognition, true));
+                      showToast('已填入识别结果，请核对后保存', 'info');
+                    }}
+                  >
+                    仍然填入这些结果
+                  </button>
+                </div>
+              ) : (
+                <div className="tiny" style={{ marginTop: 6 }}>已合并进下方表单 · 如与照片不符可直接修改</div>
+              )}
             </div>
           </div>
         </div>
@@ -936,6 +979,7 @@ export function RecordFormSheet() {
             取消
           </button>
         }
+        right={<span aria-hidden="true" style={{ width: 32, height: 32, display: 'inline-block' }} />}
       >
         {/* 1. AI 识图助手大卡（最顶部） */}
         {showInvite ? (
@@ -1017,7 +1061,14 @@ export function RecordFormSheet() {
 
         {/* 4. 锅底 */}
         <SectionTitle title="锅底" hint="可多选拼锅" right={<span className="tiny">{draft.broths.length > 0 ? '已选 ' + draft.broths.length + '/6' : '至少选 1 种'}</span>} />
-        <div className="card" style={{ padding: 14 }}>
+        <div
+          className="card"
+          ref={brothSectionRef}
+          aria-invalid={brothMissing}
+          data-testid="form-broth-section"
+          style={{ padding: 14, ...(brothMissing ? { border: '1.5px solid var(--brand)', boxShadow: '0 0 0 3px var(--brand-soft)' } : {}) }}
+        >
+          {brothMissing && <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--brand)', marginBottom: 8 }}>请至少选择一种锅底（可多选拼锅）</div>}
           <div className="chip-row">
             {BROTHS.map(b => {
               const selected = draft.broths.includes(b.key);
@@ -1031,7 +1082,7 @@ export function RecordFormSheet() {
                   style={{
                     minHeight: 38,
                     fontWeight: selected ? 700 : 600,
-                    ...(selected ? { background: b.color + '18', color: b.color, borderColor: b.color } : {}),
+                    ...(selected ? { background: b.color + '1A', color: 'var(--text)', borderColor: b.color } : {}),
                   }}
                 >
                   {selected && <Check size={12} />} {b.name}
@@ -1048,7 +1099,7 @@ export function RecordFormSheet() {
                   className="chip active"
                   title="点击移除自定义锅底"
                   onClick={() => toggleBroth(custom)}
-                  style={{ minHeight: 38, background: color + '18', color, borderColor: color, fontWeight: 700 }}
+                  style={{ minHeight: 38, background: color + '1A', color: 'var(--text)', borderColor: color, fontWeight: 700 }}
                 >
                   {brothLabel(custom)} <X size={12} />
                 </button>

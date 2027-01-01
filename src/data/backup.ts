@@ -54,9 +54,21 @@ export function buildBackupPayload(input: { records: HotpotRecord[]; goals: Year
 
 export interface ParsedBackup { records: HotpotRecord[]; goals: YearGoal[]; sauces: SauceRecipe[]; settings?: Partial<AppSettings>; photos: PhotoEntry[]; exportedAt?: string }
 
+// 备份导入只接受有限的界面设置，绝不从备份文件信任 AI 配置（防止注入 apiKey/useProxy/baseUrl 等）
+export function sanitizeImportedSettings(raw: unknown): Partial<Pick<AppSettings, 'selectedYear' | 'theme' | 'seasonMode'>> {
+  const out: Partial<Pick<AppSettings, 'selectedYear' | 'theme' | 'seasonMode'>> = {};
+  if (!isObj(raw)) return out;
+  if (typeof raw.selectedYear === 'number' && Number.isInteger(raw.selectedYear) && raw.selectedYear >= 2000 && raw.selectedYear <= 2100) out.selectedYear = raw.selectedYear;
+  if (raw.theme === 'light' || raw.theme === 'dark' || raw.theme === 'system') out.theme = raw.theme;
+  if (typeof raw.seasonMode === 'boolean') out.seasonMode = raw.seasonMode;
+  return out;
+}
+
 export function parseBackupJson(text: string): ParsedBackup {
+  if (typeof text !== 'string' || text.length > 80_000_000) throw new BackupValidationError('备份文件过大或格式无效（文本上限 80MB）');
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { throw new BackupValidationError('文件不是有效的 JSON 格式'); }
+  if (isObj(raw) && Array.isArray(raw.records) && raw.records.length > 20000) throw new BackupValidationError('备份记录数超过 20000 条上限，请拆分后导入');
   if (!isObj(raw) || raw.app !== 'hotpot-log') throw new BackupValidationError('这不是「锅记」导出的备份文件（缺少 app: hotpot-log 标识）');
   if (raw.schemaVersion !== 1) throw new BackupValidationError(`不支持的备份版本：${String(raw.schemaVersion)}`);
   if (!Array.isArray(raw.records)) throw new BackupValidationError('备份文件缺少 records 数组');
@@ -89,13 +101,14 @@ export function parseBackupJson(text: string): ParsedBackup {
     createdAt: typeof p.createdAt === 'number' ? p.createdAt : Date.now(),
   })) : [];
   const settings = isObj(raw.settings) ? (raw.settings as Partial<AppSettings>) : undefined;
+  // 返回值中的 settings 仍保留原对象（兼容旧调用），消费方必须用 sanitizeImportedSettings 清洗
   return { records, goals, sauces, settings, photos, exportedAt: typeof raw.exportedAt === 'string' ? raw.exportedAt : undefined };
 }
 
 // CSV 公式注入防护 + Excel 中文 BOM
 export function escapeCsvCell(value: string | number): string {
   let s = String(value ?? '');
-  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  if (/^[\t\r ]*[=+\-@]/.test(s)) s = "'" + s;
   if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
   return s;
 }

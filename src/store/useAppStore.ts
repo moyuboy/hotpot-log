@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { repository } from '../data/repository';
 import { generateSampleRecords } from '../data/sampleData';
-import { buildBackupPayload, parseBackupJson, type ParsedBackup } from '../data/backup';
+import { buildBackupPayload, parseBackupJson, sanitizeImportedSettings, type ParsedBackup } from '../data/backup';
 import { BADGES, DEFAULT_TARGET_COUNT } from '../domain/constants';
 import { todayString } from '../domain/date';
 import { computeYearStats } from '../domain/stats';
@@ -104,9 +104,12 @@ export const useAppStore = create<AppState>((set, get) => ({
   init: async () => {
     if (get().loaded || get().loading && (get().records.length || get().previewingSample)) return;
     try {
-      const [records, goals, sauces, photos, settings] = await Promise.all([
+      const [records, goals, sauces, , settings] = await Promise.all([
         repository.getAllRecords(), repository.getGoals(), repository.getSauces(), repository.getPhotos(), repository.getSettings(),
       ]);
+      // 清理无记录引用的孤儿照片（如页面刷新前刚删除且未撤销的记录照片）
+      await repository.pruneOrphanPhotos().catch(() => {});
+      const photos = await repository.getPhotos();
       const photoMap: Record<string, PhotoEntry> = {};
       for (const p of photos) photoMap[p.id] = p;
       set({ loaded: true, loading: false, records, goals, sauces, photos: photoMap, settings });
@@ -120,7 +123,10 @@ export const useAppStore = create<AppState>((set, get) => ({
   applyThemeDom: () => {
     const t = get().settings.theme;
     const root = document.documentElement;
-    root.dataset.theme = t === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+    const resolved = t === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t;
+    root.dataset.theme = resolved;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#17120F' : '#FAF6F0');
   },
 
   setTab: (tab) => set({ activeTab: tab }),
@@ -137,7 +143,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setTheme: async (theme) => {
     const next = { ...get().settings, theme };
     set({ settings: next });
-    (get() as any).applyThemeDom();
+    get().applyThemeDom();
     await repository.putSettings(next);
   },
   updateAiSettings: async (patch) => {
@@ -149,12 +155,26 @@ export const useAppStore = create<AppState>((set, get) => ({
   saveRecord: async (draft) => {
     const statYear = Number(draft.date.slice(0, 4));
     const prevBadges = new Set(computeYearStats(get().records.filter(r => !r.isSample), statYear, get().goals[statYear]).unlockedBadgeIds);
+    const prevRecord = draft.id ? get().records.find(r => r.id === draft.id) : undefined;
     const saved = await repository.putRecord(draft);
     const rest = get().records.filter(r => r.id !== saved.id);
     const nextRecords = [...rest, saved];
+    // 清理编辑时被移除且不再被任何记录引用的旧照片
+    const removedPhotoIds = (prevRecord?.photoIds || []).filter(pid => !(saved.photoIds || []).includes(pid));
+    let nextPhotoMap = get().photos;
+    if (removedPhotoIds.length) {
+      const stillReferenced = new Set<string>();
+      for (const r of nextRecords) for (const pid of r.photoIds || []) stillReferenced.add(pid);
+      const deletable = removedPhotoIds.filter(pid => !stillReferenced.has(pid));
+      if (deletable.length) {
+        await repository.deletePhotos(deletable).catch(() => {});
+        nextPhotoMap = { ...get().photos };
+        for (const pid of deletable) delete nextPhotoMap[pid];
+      }
+    }
     // 保存后立即退出示例预览，让用户看到自己刚记的真实记录效果
     const exitPreview = get().previewingSample;
-    set({ records: nextRecords, previewingSample: exitPreview ? false : get().previewingSample, recordFormOpen: false, editingRecordId: null, formPrefill: null });
+    set({ records: nextRecords, photos: nextPhotoMap, previewingSample: exitPreview ? false : get().previewingSample, recordFormOpen: false, editingRecordId: null, formPrefill: null });
 
     // 徽章判定：正式模式统计非示例记录中当年新增的徽章
     const realRecords = nextRecords.filter(r => !r.isSample);
@@ -171,11 +191,10 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   deleteRecord: async (id) => {
     const target = get().records.find(r => r.id === id) || null;
-    await repository.deleteRecord(id);
-    const photoMap = { ...get().photos };
-    (target?.photoIds || []).forEach(pid => { delete photoMap[pid]; });
-    set({ records: get().records.filter(r => r.id !== id), detailRecordId: null, editingRecordId: null, recordFormOpen: false, photos: photoMap, lastDeleted: target });
-    get().showToast('已删除这条记录', 'info');
+    // 保留照片数据以便撤销删除时完整恢复；无引用照片会在下次启动时自动清理
+    await repository.deleteRecord(id, { keepPhotos: true });
+    set({ records: get().records.filter(r => r.id !== id), detailRecordId: null, editingRecordId: null, recordFormOpen: false, lastDeleted: target });
+    get().showToast('已删除这条记录（可在 3 秒内撤销）', 'info');
   },
 
   undoDelete: async () => {
@@ -230,7 +249,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (toastTimer) clearTimeout(toastTimer);
     const t = { id: Date.now(), text, tone };
     set({ toast: t });
-    toastTimer = setTimeout(() => { if (get().toast?.id === t.id) set({ toast: null }); }, 3200);
+    toastTimer = setTimeout(() => { if (get().toast?.id === t.id) set({ toast: null, lastDeleted: null }); }, 3200);
   },
   clearToast: () => set({ toast: null }),
   closeCelebration: () => {
@@ -256,40 +275,51 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
   clearAllRecords: async () => {
     await repository.clearRecordsData();
-    set({ records: [], photos: {}, previewingSample: false });
+    set({ records: [], photos: {}, previewingSample: false, lastDeleted: null, detailRecordId: null, editingRecordId: null, recordFormOpen: false });
     get().showToast('已清空全部火锅记录（年度目标仍保留）', 'info');
   },
 
   exportBackupObject: async () => {
     const s = get();
+    // 备份只携带正式记录实际引用的照片，避免把已删除/取消表单暂存的孤儿照片带入备份
+    const referenced = new Set<string>();
+    for (const r of s.records) { if (!r.isSample) for (const pid of r.photoIds || []) referenced.add(pid); }
     const payload = buildBackupPayload({
       records: s.records, goals: Object.values(s.goals), sauces: s.sauces, settings: s.settings,
-      photos: Object.values(s.photos),
+      photos: Object.values(s.photos).filter(p => referenced.has(p.id)),
     });
     return JSON.stringify(payload, null, 2);
   },
   importBackup: async (jsonText, mode) => {
     const parsed: ParsedBackup = parseBackupJson(jsonText);
+    let importedCount = 0;
     if (mode === 'replace') {
-      await repository.clearRecordsData();
-      await repository.putRecordsBulk(parsed.records);
-      if (parsed.photos.length) await repository.putPhotos(parsed.photos);
-      for (const g of parsed.goals) await repository.putGoal(g);
-      for (const sauce of parsed.sauces) await repository.putSauce(sauce);
-      // 不覆盖用户本机当前 API Key
-      const mergedSettings = { ...get().settings, ...(parsed.settings || {}), ai: { ...(parsed.settings?.ai || get().settings.ai), apiKey: get().settings.ai.apiKey || parsed.settings?.ai?.apiKey || '' } };
+      // 单事务原子替换 records / photos / goals / sauces，失败自动整体回滚，不会出现清空后导入失败的数据丢失
+      await repository.replaceAllDataAtomic({ records: parsed.records, photos: parsed.photos, goals: parsed.goals, sauces: parsed.sauces });
+      // 仅接受白名单界面设置；AI 配置（apiKey/baseUrl/useProxy）始终保留本机当前值，不信任备份内容
+      const current = get().settings;
+      const mergedSettings = {
+        ...current,
+        ...sanitizeImportedSettings(parsed.settings),
+        ai: current.ai,
+      };
       await repository.putSettings(mergedSettings);
-      set({ settings: mergedSettings });
+      set({ settings: mergedSettings, previewingSample: false, lastDeleted: null, detailRecordId: null, editingRecordId: null, recordFormOpen: false });
+      importedCount = parsed.records.length;
     } else {
       const current = get().records;
-      const keyOf = (r: HotpotRecord) => `${r.date}|${r.shopName}|${r.amountCents}|${r.peopleCount}`;
-      const existingKeys = new Set(current.map(keyOf));
       const existingIds = new Set(current.map(r => r.id));
-      const toAdd = parsed.records.filter(r => !existingIds.has(r.id) && !existingKeys.has(keyOf(r)));
-      await repository.putRecordsBulk(toAdd);
-      if (parsed.photos.length) await repository.putPhotos(parsed.photos);
-      for (const g of parsed.goals) if (!get().goals[g.year]) await repository.putGoal(g);
-      for (const sauce of parsed.sauces) if (!get().sauces.some(s => s.name === sauce.name)) await repository.putSauce(sauce);
+      // 合并导入按稳定记录 id 去重：同 id 视为已存在，不再用「日期+店名+金额+人数」内容指纹误杀合法重复记录
+      const toAdd = parsed.records.filter(r => !existingIds.has(r.id));
+      const existingGoalYears = new Set(Object.keys(get().goals).map(Number));
+      const goalsToAdd = parsed.goals.filter(g => !existingGoalYears.has(g.year));
+      const existingSauceNames = new Set(get().sauces.map(s => s.name));
+      const saucesToAdd = parsed.sauces.filter(s => !existingSauceNames.has(s.name));
+      const neededPhotoIds = new Set<string>();
+      for (const r of toAdd) for (const pid of r.photoIds || []) neededPhotoIds.add(pid);
+      const photosToAdd = parsed.photos.filter(p => neededPhotoIds.has(p.id));
+      await repository.mergeImportBundleAtomic({ records: toAdd, photos: photosToAdd, goals: goalsToAdd, sauces: saucesToAdd });
+      importedCount = toAdd.length;
     }
     const [records, goals, sauces, photos] = await Promise.all([
       repository.getAllRecords(), repository.getGoals(), repository.getSauces(), repository.getPhotos(),
@@ -297,8 +327,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     const photoMap: Record<string, PhotoEntry> = {};
     for (const p of photos) photoMap[p.id] = p;
     set({ records, goals, sauces, photos: photoMap });
-    get().showToast(`成功导入 ${parsed.records.length} 条备份记录`, 'success');
-    return parsed.records.length;
+    get().showToast(mode === 'replace' ? `已恢复 ${importedCount} 条备份记录` : `合并导入完成：新增 ${importedCount} 条记录（同 ID 已跳过）`, 'success');
+    return importedCount;
   },
 
   // 辅助选择器可在组件内配合 computeYearStats 使用

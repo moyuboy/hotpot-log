@@ -173,7 +173,10 @@ export function ProfilePage() {
     () => formalRecords.reduce((sum, r) => sum + clampAmountCents(r.amountCents), 0),
     [formalRecords],
   );
-  const moneyText = formatYuan(totalFormalCents);
+  // 示例预览时名片与下方年度目标/徽章保持同一口径（含示例）；正式模式显示全部正式记录累计
+  const summaryCount = previewingSample ? yearStats.totalCount : totalFormalCount;
+  const summaryCents = previewingSample ? yearStats.totalCents : totalFormalCents;
+  const moneyText = formatYuan(summaryCents);
   const moneyFontSize = moneyText.length > 11 ? 14 : moneyText.length > 9 ? 16 : 19;
 
   const hasSampleRecords = useMemo(() => records.some(r => r.isSample), [records]);
@@ -392,7 +395,7 @@ export function ProfilePage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginTop: 16, position: 'relative' }}>
           <div style={{ textAlign: 'center', background: 'var(--surface-muted)', borderRadius: 14, padding: '10px 4px 9px', minWidth: 0 }}>
             <div className="num" style={{ fontSize: 20, fontWeight: 800, color: 'var(--text)', lineHeight: 1.15, letterSpacing: -0.4, whiteSpace: 'nowrap' }}>
-              {totalFormalCount}<span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-3)', marginLeft: 2 }}>顿</span>
+              {summaryCount}<span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-3)', marginLeft: 2 }}>顿</span>
             </div>
             <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-3)', marginTop: 4 }}>累计记录</div>
           </div>
@@ -410,7 +413,7 @@ export function ProfilePage() {
           </div>
         </div>
         <div className="tiny" style={{ marginTop: 9, textAlign: 'center', position: 'relative' }}>
-          {previewingSample ? '示例预览口径：以下统计含示例记录' : '累计数据仅含正式记录；徽章按 ' + year + ' 年统计'} 
+          {previewingSample ? '示例预览口径：本页统计均含示例记录' : '正式记录累计；目标与徽章按 ' + year + ' 年统计'}
         </div>
       </div>
 
@@ -418,7 +421,7 @@ export function ProfilePage() {
       <button type="button" className="card" data-testid="profile-ai-card" onClick={() => setAiSheetOpen(true)} aria-label="AI 识图助手设置" style={{ display: 'block', width: '100%', textAlign: 'left', padding: 16, border: '1px solid var(--brand-soft-strong)', background: 'linear-gradient(135deg, var(--brand-soft) 0%, var(--card-solid) 58%)' }}>
         <div className="flex between" style={{ gap: 12, alignItems: 'flex-start' }}>
           <div className="flex gap12" style={{ minWidth: 0 }}>
-            <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, background: 'linear-gradient(145deg, #F05236, var(--brand))', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 6px 14px rgba(226,62,34,0.28)' }}>
+            <span aria-hidden="true" style={{ width: 44, height: 44, borderRadius: 14, background: 'linear-gradient(145deg, #F05236, var(--brand-fill, var(--brand)))', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: '0 6px 14px rgba(226,62,34,0.28)' }}>
               <Sparkles size={22} />
             </span>
             <div style={{ minWidth: 0 }}>

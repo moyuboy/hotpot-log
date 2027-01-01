@@ -1,19 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import {
-  ArrowRight, CalendarClock, CalendarDays, CalendarRange, ChevronDown, ChevronRight, Crown, Flame,
-  Info, PartyPopper, Pencil, Plus, ReceiptText, Soup, Sparkles, Target, Trophy, Users, Wallet, X,
-} from 'lucide-react';
+import { ArrowRight, CalendarClock, CalendarDays, CalendarRange, ChevronDown, ChevronRight, Flame, Info, Plus, ReceiptText, Soup, Sparkles, Trophy, Users, Wallet, X } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { BADGES, BROTHS } from '../domain/constants';
 import { computeYearStats, filterYearRecords } from '../domain/stats';
+import { buildYearKpi } from '../domain/kpi';
 import { todayString, weekdayLabel } from '../domain/date';
 import { formatYuan } from '../domain/money';
-import { BarChart, DonutChart, HeatmapGrid, ProgressRing } from '../components/Charts';
+import { BarChart, DonutChart, HeatmapGrid } from '../components/Charts';
 import { BadgeMedallion, HotpotIllustration } from '../components/Artwork';
 import { RecordCard } from '../components/RecordCard';
 import { Sheet } from '../components/Overlay';
 import { GoalEditorSheet } from './GoalEditorSheet';
+import { AnnualKpiCard } from './AnnualKpiCard';
 import type { HotpotRecord } from '../domain/types';
 
 const SPICY_COLORS = ['#7FB069', '#F2B84B', '#F0801A', '#E23E22', '#A3160F'];
@@ -108,6 +107,10 @@ export function DashboardPage() {
     () => computeYearStats(scopedRecords, year, goal, { includeSample: true, seasonMode }),
     [scopedRecords, year, goal, seasonMode],
   );
+  const kpi = useMemo(
+    () => buildYearKpi({ records: scopedRecords, year, targetCount: stats.targetCount, today, seasonMode, includeSample: true }),
+    [scopedRecords, year, stats.targetCount, today, seasonMode],
+  );
   const yearRecords = useMemo(() => filterYearRecords(scopedRecords, year, true, seasonMode), [scopedRecords, year, seasonMode]);
   const recentRecords = useMemo(() => sortRecent(yearRecords).slice(0, 3), [yearRecords]);
 
@@ -136,13 +139,10 @@ export function DashboardPage() {
     return map;
   }, [scopedRecords]);
 
-  const completionPercent = Math.round(stats.completionRate * 100);
-  const goalReached = stats.remainingCount === 0;
-  const overCount = Math.max(0, stats.totalCount - stats.targetCount);
   const budget = stats.budget;
   const hasBudget = Boolean(budget.annualBudgetCents || budget.monthlyBudgetCents);
 
-  const litDays = useMemo(() => Object.values(stats.countByDate).filter((n) => n > 0).length, [stats.countByDate]);
+  const litDays = useMemo(() => stats.heatmap.cells.filter((c) => Boolean(c.date) && c.count > 0).length, [stats.heatmap]);
   const dayCount = selectedDate ? stats.countByDate[selectedDate] || 0 : 0;
   const dayRecords = useMemo(
     () => (selectedDate ? sortRecent(yearRecords.filter((r) => r.date === selectedDate)) : []),
@@ -227,19 +227,32 @@ export function DashboardPage() {
         </div>
       )}
 
+      {/* 年度 52 顿 KPI 卡片（首屏第一张卡，始终可见） */}
+      <div style={{ marginBottom: 12 }}>
+        <AnnualKpiCard
+          kpi={kpi}
+          year={year}
+          targetCount={stats.targetCount}
+          seasonMode={seasonMode}
+          onEditGoal={() => setGoalEditorOpen(true)}
+          onOpenNewRecord={() => openNewRecord()}
+        />
+      </div>
+
+
       {/* 空状态 Hero */}
       {showEmptyHero && (
         <section
           className="card"
           aria-label="开始你的火锅手账"
-          style={{ padding: '20px 18px 20px', marginBottom: 12, textAlign: 'center', overflow: 'hidden', backgroundImage: 'linear-gradient(180deg, rgba(242,184,75,0.18), rgba(226,62,34,0.05) 58%, transparent)' }}
+          style={{ padding: '12px 14px 12px', marginBottom: 12, textAlign: 'center', overflow: 'hidden', backgroundImage: 'linear-gradient(180deg, rgba(242,184,75,0.18), rgba(226,62,34,0.05) 58%, transparent)' }}
         >
           <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <HotpotIllustration size={178} variant="yuanyang" />
+            <HotpotIllustration size={104} variant="yuanyang" />
           </div>
-          <h2 style={{ fontSize: 19, fontWeight: 800, color: 'var(--text)', marginTop: 8, letterSpacing: -0.3 }}>今年第一锅，准备什么时候开涮？</h2>
-          <p className="tiny" style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.65 }}>把每一次沸腾记进手账，年末回看，都是热气腾腾的日子。</p>
-          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 16 }}>
+          <h2 style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', marginTop: 4, letterSpacing: -0.3 }}>今年第一锅，准备什么时候开涮？</h2>
+          <p className="tiny" style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.65 }}>{year} 年 {stats.targetCount} 顿 KPI 已就位——记下每一顿沸腾的日子。</p>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 12 }}>
             <button type="button" className="btn-primary" onClick={() => openNewRecord()} style={{ minHeight: 46, padding: '0 22px', fontSize: 15 }}>
               <Plus size={17} /> 记一锅
             </button>
@@ -263,78 +276,6 @@ export function DashboardPage() {
           </button>
         </div>
       )}
-
-      {/* 年度目标 Hero 大卡 */}
-      <section
-        aria-label="年度火锅 KPI"
-        style={{ position: 'relative', overflow: 'hidden', borderRadius: 24, padding: '16px 16px 16px', background: 'linear-gradient(140deg, rgba(226,62,34,0.14) 0%, rgba(242,184,75,0.16) 46%, var(--card-solid) 100%)', border: '1px solid var(--border)', boxShadow: 'var(--shadow-card)' }}
-      >
-        <div aria-hidden="true" style={{ position: 'absolute', right: -30, bottom: -34, opacity: 0.14, pointerEvents: 'none', transform: 'rotate(-6deg)' }}>
-          <HotpotIllustration size={196} variant="yuanyang" />
-        </div>
-        <div className="flex between" style={{ position: 'relative', gap: 8, alignItems: 'flex-start' }}>
-          <div className="flex gap8" style={{ minWidth: 0 }}>
-            <span style={{ width: 28, height: 28, borderRadius: 10, background: 'var(--brand)', color: '#fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, boxShadow: 'var(--shadow-brand)' }}>
-              <Target size={15} />
-            </span>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text)', letterSpacing: -0.2 }}>年度火锅 KPI</div>
-              <div className="tiny" style={{ fontSize: 10.5, marginTop: 1 }}>{year} 年 · {seasonMode ? '火锅季' : '全年'}目标 {stats.targetCount} 顿</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="chip"
-            aria-label={'编辑 ' + year + ' 年目标'}
-            onClick={() => setGoalEditorOpen(true)}
-            style={{ minHeight: 32, padding: '0 11px', fontSize: 12, gap: 4, flexShrink: 0, background: 'var(--card-solid)', border: '1px solid var(--border)', color: 'var(--text)' }}
-          >
-            <Pencil size={12} /> 编辑目标
-          </button>
-        </div>
-
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14, marginTop: 14 }}>
-          <ProgressRing percent={stats.completionRate} size={124} stroke={11} color={goalReached ? GOLD : 'var(--brand)'} trackColor="var(--surface-muted-2)">
-            <div className="num" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1, color: 'var(--text)' }}>{stats.totalCount}</div>
-            <div style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 4, fontWeight: 600 }}>/ {stats.targetCount} 顿</div>
-          </ProgressRing>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="flex gap8" style={{ flexWrap: 'wrap', gap: 6 }}>
-              <span className="pill" style={{ background: 'var(--brand-soft)', color: 'var(--brand)', fontSize: 11 }}>完成 {completionPercent}%</span>
-              {goalReached && (
-                <span className="pill" style={{ background: 'rgba(242,184,75,0.24)', color: 'var(--text)', fontSize: 11 }}>
-                  <Crown size={11} color={GOLD_INK} /> 目标达成
-                </span>
-              )}
-            </div>
-            {stats.remainingCount > 0 ? (
-              <div style={{ marginTop: 8, lineHeight: 1.3 }}>
-                <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap' }}>已完成 {stats.totalCount} 顿</div>
-                <div style={{ fontSize: 14.5, fontWeight: 700, color: 'var(--brand)', marginTop: 2, whiteSpace: 'nowrap' }}>还差 {stats.remainingCount} 顿</div>
-              </div>
-            ) : stats.totalCount > stats.targetCount ? (
-              <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', marginTop: 8, lineHeight: 1.35, display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', letterSpacing: -0.2 }}>
-                <PartyPopper size={18} color="var(--brand)" style={{ flexShrink: 0 }} /> 已超额 {overCount} 顿！
-              </div>
-            ) : (
-              <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', marginTop: 8, lineHeight: 1.35, display: 'flex', alignItems: 'center', gap: 5, flexWrap: 'wrap', letterSpacing: -0.2 }}>
-                <Crown size={18} color={GOLD_INK} style={{ flexShrink: 0 }} /> 年度目标刚好达成！
-              </div>
-            )}
-            {stats.currentStreakWeeks > 0 ? (
-              <div className="flex" style={{ marginTop: 8, flexWrap: 'wrap', gap: 6 }}>
-                <span className="pill" style={{ background: 'var(--surface-muted)', color: 'var(--text-2)', fontSize: 11.5, padding: '4px 9px' }}>
-                  <Flame size={12} color="var(--brand)" fill="var(--brand)" /> 连续 {stats.currentStreakWeeks} 周有锅吃
-                </span>
-              </div>
-            ) : stats.maxStreakWeeks > 0 ? (
-              <div className="tiny" style={{ marginTop: 8 }}>最长连续 {stats.maxStreakWeeks} 周有锅吃 · 本周还没开锅</div>
-            ) : (
-              <div className="tiny" style={{ marginTop: 8 }}>{stats.totalCount > 0 ? '下一锅，继续热气腾腾' : '第一锅，从今天开始记录'}</div>
-            )}
-          </div>
-        </div>
-      </section>
 
       {/* 三宫格核心指标 */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 12 }}>
@@ -373,7 +314,23 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* 火锅足迹日历 */}
+      {/* 火锅足迹日历：火锅季跨年口径与自然年热力图不一致，火锅季模式改显示说明卡 */}
+      {seasonMode ? (
+        <>
+          <div className="section-header">
+            <h2 className="section-title">火锅足迹日历</h2>
+          </div>
+          <div className="card" style={{ padding: '16px 16px', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+            <CalendarRange size={18} color="var(--brand)" style={{ flexShrink: 0, marginTop: 1 }} />
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>火锅季视角（{year}-10-01 至 {year + 1}-03-31）</div>
+              <div className="tiny" style={{ marginTop: 4, lineHeight: 1.6 }}>火锅季跨年度统计，热力日历按自然年展示会漏掉次年 1–3 月，因此当前不显示日历；切回自然年或前往「记录」页查看全部火锅季记录。</div>
+              <button type="button" className="section-link" style={{ marginTop: 6 }} onClick={() => jumpToRecords({})}>去记录页查看全部 <ArrowRight size={14} /></button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
       <div className="section-header">
         <h2 className="section-title">火锅足迹日历</h2>
         <span className="tiny" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -426,6 +383,8 @@ export function DashboardPage() {
           </div>
         )}
       </div>
+        </>
+      )}
 
       {/* 月度趋势 */}
       <div className="section-header">

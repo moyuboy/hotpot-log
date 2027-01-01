@@ -15,11 +15,10 @@ export const QWEN_MODEL_OPTIONS = [
 ];
 
 export function defaultAiSettings(): AiSettings {
-  const envKey = (import.meta.env.VITE_DASHSCOPE_API_KEY || '').trim();
   // GitHub Pages 等纯静态托管没有 /api/qwen 代理，默认走浏览器直连百炼接口
   const isStaticHost = typeof location !== 'undefined' && /\.github\.io$/i.test(location.hostname);
   return {
-    apiKey: envKey,
+    apiKey: '', // 绝不从构建期环境变量注入 Key（VITE_ 变量会被打包进公开 JS）；仅在运行时由用户在设置页填写
     model: (import.meta.env.VITE_QWEN_MODEL || DEFAULT_QWEN_MODEL).trim(),
     baseUrl: (import.meta.env.VITE_QWEN_BASE_URL || DEFAULT_QWEN_BASE_URL).trim(),
     useProxy: !isStaticHost,
