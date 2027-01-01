@@ -205,7 +205,6 @@ export function ProfilePage() {
   const monthlyBudget = budget.monthlyBudgetCents;
   const overAnnual = budget.annualOverCents > 0;
   const overMonthly = budget.monthlyOverCents > 0;
-  const completionPercent = Math.min(100, Math.round(yearStats.completionRate * 100));
 
   const activeBadgeUnlocked = badgeDetail ? unlockedBadgeSet.has(badgeDetail.id) : false;
 
@@ -448,29 +447,41 @@ export function ProfilePage() {
       </button>
 
       {/* 3. 年度目标与预算入口 */}
-      <button type="button" className="card" data-testid="profile-goal-card" onClick={() => setGoalSheetOpen(true)} aria-label={'编辑 ' + year + ' 年度目标与预算'} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
+      <button type="button" className="card" data-testid="profile-goal-card" onClick={() => setGoalSheetOpen(true)} aria-label={'编辑 ' + year + ' 可选目标与预算'} style={{ display: 'block', width: '100%', textAlign: 'left' }}>
         <div className="flex between" style={{ gap: 10 }}>
           <div className="flex gap12" style={{ minWidth: 0 }}>
             <IconTile tone="brand" size={40}><Target size={20} /></IconTile>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{year} 年度目标与预算</div>
+              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>{year} 目标与预算（可选）</div>
               <div className="tiny" style={{ marginTop: 2, lineHeight: 1.5 }}>
-                <span>目标 {yearStats.targetCount} 顿 · 已吃 {yearStats.totalCount} 顿</span>
-                {yearStats.remainingCount > 0
-                  ? <span> · 还差 {yearStats.remainingCount} 顿</span>
-                  : <span style={{ color: 'var(--green)', fontWeight: 700 }}> · 已达成全年目标</span>}
+                {yearStats.targetCount > 0 ? (
+                  <>
+                    <span>目标 {yearStats.targetCount} 顿 · 已吃 {yearStats.totalCount} 顿</span>
+                    {yearStats.remainingCount > 0
+                      ? <span> · 还差 {yearStats.remainingCount} 顿</span>
+                      : <span style={{ color: 'var(--green)', fontWeight: 700 }}> · 已达成年度目标</span>}
+                  </>
+                ) : (
+                  <span>不设顿数目标也可以 · 今年已吃 {yearStats.totalCount} 顿</span>
+                )}
               </div>
             </div>
           </div>
           <span className="flex" style={{ gap: 2, color: 'var(--text-3)', fontSize: 12.5, flexShrink: 0 }}>编辑 <ChevronRight size={16} /></span>
         </div>
-        <div style={{ height: 8, borderRadius: 99, background: 'var(--surface-muted)', overflow: 'hidden', marginTop: 12 }}>
-          <div style={{ width: completionPercent + '%', height: '100%', borderRadius: 99, background: 'linear-gradient(90deg, #F49A7F, var(--brand))', transition: 'width 0.5s ease' }} />
-        </div>
-        <div className="flex between" style={{ marginTop: 5 }}>
-          <span className="tiny">已吃 / 目标</span>
-          <span className="tiny num">完成率 {Math.round(yearStats.completionRate * 100)}%</span>
-        </div>
+        {yearStats.targetCount > 0 ? (
+          <>
+            <div style={{ height: 8, borderRadius: 99, background: 'var(--surface-muted)', overflow: 'hidden', marginTop: 12 }}>
+              <div style={{ width: Math.min(100, Math.round(yearStats.completionRate * 100)) + '%', height: '100%', borderRadius: 99, background: 'linear-gradient(90deg, #F49A7F, var(--brand))', transition: 'width 0.5s ease' }} />
+            </div>
+            <div className="flex between" style={{ marginTop: 5 }}>
+              <span className="tiny">已吃 / 目标</span>
+              <span className="tiny num">完成率 {Math.round(yearStats.completionRate * 100)}%</span>
+            </div>
+          </>
+        ) : (
+          <div className="tiny" style={{ marginTop: 8, lineHeight: 1.5 }}>没有设置年度顿数目标；想设一个点这里（完全可选）。</div>
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, marginTop: 10 }}>
           <div style={{ background: 'var(--surface-muted)', borderRadius: 12, padding: '9px 11px', minWidth: 0 }}>
             <div className="tiny" style={{ fontWeight: 600 }}>年度预算</div>

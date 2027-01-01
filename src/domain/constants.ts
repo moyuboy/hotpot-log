@@ -129,4 +129,5 @@ export const BADGES: BadgeDef[] = [
   { id: 'ingredient_explorer', name: '涮菜收藏家', desc: '解锁不同食材满 30 种', color: '#9A6B3F', icon: 'compass' },
   { id: 'top_rated', name: '五星品鉴家', desc: '给出 5 星好评满 15 次', color: '#E2A33E', icon: 'star' },
 ];
-export const DEFAULT_TARGET_COUNT = 52;
+// 年度顿数目标完全可选：0 表示未设目标（不设默认 52 等任何 KPI 指标）
+export const DEFAULT_TARGET_COUNT = 0;

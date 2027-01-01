@@ -84,7 +84,7 @@ export function parseBackupJson(text: string): ParsedBackup {
   }
   const goals: YearGoal[] = Array.isArray(raw.goals) ? raw.goals.filter(isObj).map(g => ({
     year: Number(g.year),
-    targetCount: Math.max(1, Math.min(3650, Math.round(Number(g.targetCount) || 52))),
+    targetCount: Math.max(0, Math.min(3650, Math.round(Number(g.targetCount) || 0))),
     annualBudgetCents: g.annualBudgetCents ? clampAmountCents(g.annualBudgetCents) : undefined,
     monthlyBudgetCents: g.monthlyBudgetCents ? clampAmountCents(g.monthlyBudgetCents) : undefined,
   })).filter(g => Number.isInteger(g.year) && g.year >= 2000 && g.year <= 2100) : [];

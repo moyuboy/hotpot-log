@@ -36,6 +36,9 @@ await page.route('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/complet
 await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 60000 });
 await page.waitForSelector('[data-testid="fab-add"]', { timeout: 30000 });
 const title = await page.title();
+await page.waitForSelector('[data-testid="annual-summary-card"]', { timeout: 20000 });
+const bodyTop = await page.textContent('body');
+const noKpiText = !/KPI|52\s*顿|52 顿|打卡墙|每周一锅/.test(bodyTop || '');
 await page.screenshot({ path: 'screenshots/github-pages-live.png' });
 
 // Service Worker 子路径注册验证
@@ -88,5 +91,5 @@ const bodyFinal = await page.textContent('body');
 const aiSaved = bodyFinal.includes('线上直连识别火锅');
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-console.log(JSON.stringify({ title, swScope, persisted, proxyChecked, apiProxyCalls, aiDirectUrl, aiAuthHeader, aiSaved, overflow, pageErrors, consoleErrors: consoleErrors.slice(0, 5) }, null, 2));
+console.log(JSON.stringify({ title, noKpiText, swScope, persisted, proxyChecked, apiProxyCalls, aiDirectUrl, aiAuthHeader, aiSaved, overflow, pageErrors, consoleErrors: consoleErrors.slice(0, 5) }, null, 2));
 await browser.close();

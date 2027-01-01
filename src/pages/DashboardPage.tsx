@@ -4,7 +4,6 @@ import { ArrowRight, CalendarClock, CalendarDays, CalendarRange, ChevronDown, Ch
 import { useAppStore } from '../store/useAppStore';
 import { BADGES, BROTHS } from '../domain/constants';
 import { computeYearStats, filterYearRecords } from '../domain/stats';
-import { buildYearKpi } from '../domain/kpi';
 import { todayString, weekdayLabel } from '../domain/date';
 import { formatYuan } from '../domain/money';
 import { BarChart, DonutChart, HeatmapGrid } from '../components/Charts';
@@ -12,7 +11,7 @@ import { BadgeMedallion, HotpotIllustration } from '../components/Artwork';
 import { RecordCard } from '../components/RecordCard';
 import { Sheet } from '../components/Overlay';
 import { GoalEditorSheet } from './GoalEditorSheet';
-import { AnnualKpiCard } from './AnnualKpiCard';
+import { AnnualSummaryCard } from './AnnualSummaryCard';
 import type { HotpotRecord } from '../domain/types';
 
 const SPICY_COLORS = ['#7FB069', '#F2B84B', '#F0801A', '#E23E22', '#A3160F'];
@@ -106,10 +105,6 @@ export function DashboardPage() {
   const stats = useMemo(
     () => computeYearStats(scopedRecords, year, goal, { includeSample: true, seasonMode }),
     [scopedRecords, year, goal, seasonMode],
-  );
-  const kpi = useMemo(
-    () => buildYearKpi({ records: scopedRecords, year, targetCount: stats.targetCount, today, seasonMode, includeSample: true }),
-    [scopedRecords, year, stats.targetCount, today, seasonMode],
   );
   const yearRecords = useMemo(() => filterYearRecords(scopedRecords, year, true, seasonMode), [scopedRecords, year, seasonMode]);
   const recentRecords = useMemo(() => sortRecent(yearRecords).slice(0, 3), [yearRecords]);
@@ -227,18 +222,21 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* 年度 52 顿 KPI 卡片（首屏第一张卡，始终可见） */}
+      {/* 年度总览卡片（首屏第一张卡，始终可见；不设默认目标，不考核 KPI） */}
       <div style={{ marginBottom: 12 }}>
-        <AnnualKpiCard
-          kpi={kpi}
+        <AnnualSummaryCard
           year={year}
-          targetCount={stats.targetCount}
           seasonMode={seasonMode}
+          totalCount={stats.totalCount}
+          totalCents={stats.totalCents}
+          targetCount={stats.targetCount}
+          remainingCount={stats.remainingCount}
+          completionRate={stats.completionRate}
+          currentStreakWeeks={stats.currentStreakWeeks}
+          maxStreakWeeks={stats.maxStreakWeeks}
           onEditGoal={() => setGoalEditorOpen(true)}
-          onOpenNewRecord={() => openNewRecord()}
         />
       </div>
-
 
       {/* 空状态 Hero */}
       {showEmptyHero && (
@@ -251,7 +249,7 @@ export function DashboardPage() {
             <HotpotIllustration size={104} variant="yuanyang" />
           </div>
           <h2 style={{ fontSize: 17, fontWeight: 800, color: 'var(--text)', marginTop: 4, letterSpacing: -0.3 }}>今年第一锅，准备什么时候开涮？</h2>
-          <p className="tiny" style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.65 }}>{year} 年 {stats.targetCount} 顿 KPI 已就位——记下每一顿沸腾的日子。</p>
+          <p className="tiny" style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.65 }}>把每一次沸腾记进手账，年末回看都是热气腾腾的日子。</p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap', marginTop: 12 }}>
             <button type="button" className="btn-primary" onClick={() => openNewRecord()} style={{ minHeight: 46, padding: '0 22px', fontSize: 15 }}>
               <Plus size={17} /> 记一锅

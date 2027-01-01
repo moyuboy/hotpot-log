@@ -27,6 +27,10 @@ describe('stats.ts 年度统计确定性规则', () => {
     expect(s.avgPerMealCents).toBe(0);
     expect(s.avgPerPersonCents).toBe(0);
     expect(Number.isFinite(s.completionRate)).toBe(true);
+    // 不设任何目标时不再默认 52 顿：完成率 0、剩余 0
+    expect(s.targetCount).toBe(0);
+    expect(s.completionRate).toBe(0);
+    expect(s.remainingCount).toBe(0);
   });
   it('人均实付采用先按顿四舍五入再平均的口径', () => {
     const list = [makeRec({ id: '1', amountCents: 10000, peopleCount: 3 }), makeRec({ id: '2', amountCents: 5000, peopleCount: 2 })];

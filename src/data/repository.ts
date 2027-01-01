@@ -97,7 +97,7 @@ export const repository = {
   },
   async putGoal(goal: YearGoal): Promise<YearGoal> {
     const db = await getDB();
-    const targetCount = Math.max(1, Math.min(3650, Math.round(goal.targetCount || DEFAULT_TARGET_COUNT)));
+    const targetCount = Math.max(0, Math.min(3650, Math.round(Number(goal.targetCount) || 0)));
     const clean: YearGoal = {
       year: goal.year,
       targetCount,

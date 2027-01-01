@@ -72,9 +72,11 @@ export function computeYearStats(
   const avgPerMealCents = totalCount ? Math.round(totalCents / totalCount) : 0;
   const avgPerPersonCents = totalCount ? Math.round(sorted.reduce((s, r) => s + perCapitaCents(r.amountCents, r.peopleCount), 0) / totalCount) : 0;
 
-  const targetCount = Math.max(1, Math.min(3650, Math.round(goal?.targetCount || 52)));
-  const completionRate = totalCount / targetCount;
-  const remainingCount = Math.max(0, targetCount - totalCount);
+  // targetCount = 0 表示用户没有设置年度顿数目标（不再默认 52 顿 KPI）
+  const rawTarget = Math.round(Number(goal?.targetCount) || 0);
+  const targetCount = rawTarget > 0 ? Math.min(3650, rawTarget) : 0;
+  const completionRate = targetCount > 0 ? totalCount / targetCount : 0;
+  const remainingCount = targetCount > 0 ? Math.max(0, targetCount - totalCount) : 0;
 
   const monthlyCounts = Array.from({ length: 12 }, (_, i) => 0);
   const monthlyCents = Array.from({ length: 12 }, () => 0);
