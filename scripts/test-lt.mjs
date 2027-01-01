@@ -1,0 +1,11 @@
+import { chromium } from '@playwright/test';
+const browser = await chromium.launch({ executablePath: 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', headless: true });
+const context = await browser.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+const page = await context.newPage();
+await page.goto('https://hotpot-log-2027.loca.lt/', { waitUntil: 'domcontentloaded', timeout: 30000 });
+await page.waitForTimeout(2500);
+const title = await page.title();
+const text = (await page.textContent('body')).replace(/\s+/g, ' ').slice(0, 600);
+await page.screenshot({ path: 'screenshots/lt-first-visit.png' });
+console.log(JSON.stringify({ title, text, inputs: await page.locator('input').count(), buttons: await page.locator('button').allTextContents() }, null, 2));
+await browser.close();

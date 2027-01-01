@@ -1,0 +1,14 @@
+/* 右下角悬浮「记一锅」按钮：精准吸附 430px 舞台右内侧 */
+.fab-add {
+  position: fixed;
+  z-index: 45;
+  right: max(18px, calc((100vw - 430px) / 2 + 24px));
+  bottom: calc(var(--tabbar-h) + var(--safe-bottom) + 14px);
+}
+@media (min-width: 600px) {
+  .fab-add { bottom: calc(44px + var(--tabbar-h) + 14px); }
+}
+.spin { animation: spin360 1s linear infinite; }
+@keyframes spin360 { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.progress-track { height: 8px; border-radius: 99px; background: var(--surface-muted); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
