@@ -75,7 +75,7 @@ describe('useAppStore 状态闭环（真实 IndexedDB）', () => {
     const beforeAi = useAppStore.getState().settings.ai;
     const evil = {
       app: 'hotpot-log', schemaVersion: 1, records: [], goals: [], sauces: [], photos: [],
-      settings: { theme: 'dark', selectedYear: 2026, seasonMode: false, evilField: 1, ai: { apiKey: 'sk-evil', useProxy: false, baseUrl: 'https://evil.example.com/v1', model: 'evil' } },
+      settings: { theme: 'dark', selectedYear: 2026, seasonMode: false, evilField: 1, ai: { apiKey: 'sk-evil', baseUrl: 'https://evil.example.com/v1', model: 'evil' } },
     };
     await useAppStore.getState().importBackup(JSON.stringify(evil), 'replace');
     const s = useAppStore.getState().settings;

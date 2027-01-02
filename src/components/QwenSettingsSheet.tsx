@@ -3,9 +3,8 @@ import type { FormEvent } from 'react';
 import { AlertCircle, CheckCircle2, ChevronDown, ChevronUp, ExternalLink, Eye, EyeOff, KeyRound, Loader2, Sparkles } from 'lucide-react';
 import { Sheet, Toggle } from './Overlay';
 import { useAppStore } from '../store/useAppStore';
-import { testQwenConnection } from '../data/qwenConnect';
 import {
-  VISION_PROVIDERS, getProviderPreset, normalizeAiSettings, validateAiSettings,
+  VISION_PROVIDERS, getProviderPreset, normalizeAiSettings, testVisionConnection, validateAiSettings,
 } from '../services/qwen';
 import type { AiSettings, VisionProviderId } from '../domain/types';
 
@@ -43,19 +42,19 @@ export function QwenSettingsSheet({ open, onClose }: { open: boolean; onClose: (
   const switchProvider = (id: VisionProviderId) => {
     if (id === draft.provider) return;
     const p = getProviderPreset(id);
-    setDraft(prev => ({ ...prev, provider: id, apiKey: '', model: p.model, baseUrl: p.baseUrl, useProxy: false }));
+    setDraft(prev => ({ ...prev, provider: id, apiKey: '', model: p.model, baseUrl: p.baseUrl }));
     setShowKey(false); setTestResult(null); setSaveError(''); setAdvancedOpen(false);
   };
 
   const normalized = (): AiSettings => ({
-    provider: draft.provider, apiKey: draft.apiKey.trim(), model: effectiveModel, baseUrl: effectiveBaseUrl, useProxy: false, autoRecognize: draft.autoRecognize,
+    provider: draft.provider, apiKey: draft.apiKey.trim(), model: effectiveModel, baseUrl: effectiveBaseUrl, autoRecognize: draft.autoRecognize,
   });
 
   const handleTest = async () => {
     if (testing) return;
     if (validationError) { setTestResult({ ok: false, message: validationError }); return; }
     setTesting(true); setTestResult(null);
-    try { const result = await testQwenConnection(normalized()); setTestResult(result); }
+    try { const result = await testVisionConnection(normalized()); setTestResult(result); }
     finally { setTesting(false); }
   };
 

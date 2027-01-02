@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CalendarRange, Flame, Plus, Soup, Star, Store, UtensilsCrossed } from 'lucide-react';
 import type { HotpotRecord } from '../domain/types';
-import { INGREDIENT_GROUPS, resolveIngredientKey } from '../domain/constants';
+import { INGREDIENT_GROUPS, resolveIngredientKey, SPICY_CHART_COLORS } from '../domain/constants';
 import { computeYearStats, filterYearRecords } from '../domain/stats';
 import { formatFullChineseDate } from '../domain/date';
 import { formatYuan } from '../domain/money';
@@ -28,8 +28,6 @@ const SCENE_STYLES: Record<string, { solid: string; full: string }> = {
   takeout: { solid: 'var(--orange)', full: '外卖到家' },
   camping: { solid: 'var(--green)', full: '户外露营' },
 };
-
-const SPICY_COLORS = ['var(--spicy-0)', 'var(--spicy-1)', 'var(--spicy-2)', 'var(--spicy-3)', 'var(--spicy-4)'];
 
 function IconBadge({ children }: { children: ReactNode }) {
   return (
@@ -228,14 +226,14 @@ export function InsightsSection({ year, records }: { year: number; records: Hotp
             </div>
             <div style={{ display: 'flex', height: 10, borderRadius: 99, overflow: 'hidden', background: 'var(--surface-muted)', gap: 2 }}>
               {stats.spicyDistribution.filter(s => s.count > 0).map(s => (
-                <span key={s.level} style={{ flex: s.count, minWidth: 3, background: SPICY_COLORS[s.level], transition: 'flex 0.4s ease' }} />
+                <span key={s.level} style={{ flex: s.count, minWidth: 3, background: SPICY_CHART_COLORS[s.level], transition: 'flex 0.4s ease' }} />
               ))}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6, marginTop: 10 }}>
               {stats.spicyDistribution.map(s => (
                 <div key={s.level} style={{ textAlign: 'center', background: s.count > 0 ? 'var(--surface-muted)' : 'transparent', borderRadius: 10, padding: '6px 2px 5px', opacity: s.count > 0 ? 1 : 0.5 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3, fontSize: 12, fontWeight: 600, color: 'var(--text-2)' }}>
-                    <span style={{ width: 6, height: 6, borderRadius: 3, background: SPICY_COLORS[s.level], flexShrink: 0 }} />
+                    <span style={{ width: 6, height: 6, borderRadius: 3, background: SPICY_CHART_COLORS[s.level], flexShrink: 0 }} />
                     {s.label}
                   </div>
                   <div className="num" style={{ fontSize: 15, fontWeight: 600, color: 'var(--text)', marginTop: 2 }}>

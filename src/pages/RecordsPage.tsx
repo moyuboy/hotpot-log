@@ -8,7 +8,7 @@ import { RecordCard } from '../components/RecordCard';
 import { ActionSheet } from '../components/Overlay';
 import { DemoBanner } from '../components/DemoBanner';
 import { HotpotIllustration } from '../components/Artwork';
-import { BROTHS, SCENE_LABELS, SPICY_LABELS, brothLabel, ingredientLabel } from '../domain/constants';
+import { BROTHS, SPICY_LABELS, brothLabel, ingredientLabel } from '../domain/constants';
 import { formatChineseDate, formatFullChineseDate, todayString, weekdayLabel } from '../domain/date';
 import { formatYuan } from '../domain/money';
 import type { HotpotRecord, SceneType, SpicyLevel } from '../domain/types';

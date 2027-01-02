@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { ArrowRight, CalendarClock, CalendarDays, CalendarRange, ChevronDown, ChevronRight, Flame, Info, Plus, ReceiptText, Soup, Sparkles, Trophy, Users, Wallet, X } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
-import { BADGES, BROTHS } from '../domain/constants';
+import { BADGES, BROTHS, SPICY_CHART_COLORS } from '../domain/constants';
 import { computeYearStats, filterYearRecords } from '../domain/stats';
 import { formatFullChineseDate, todayString, weekdayLabel } from '../domain/date';
 import { formatYuan } from '../domain/money';
@@ -15,7 +15,6 @@ import { AnnualSummaryCard } from './AnnualSummaryCard';
 import { DemoBanner } from '../components/DemoBanner';
 import type { HotpotRecord } from '../domain/types';
 
-const SPICY_COLORS = ['var(--spicy-0)', 'var(--spicy-1)', 'var(--spicy-2)', 'var(--spicy-3)', 'var(--spicy-4)'];
 const SPICY_FALLBACK = 'var(--brand-fill)';
 const DANGER = 'var(--danger)';
 const PREVIEW_BROTH_KEYS = ['beef_oil', 'tomato', 'mushroom', 'bone', 'coconut'];
@@ -86,8 +85,6 @@ export function DashboardPage() {
   const jumpToRecords = useAppStore((s) => s.jumpToRecords);
   const enableSamplePreview = useAppStore((s) => s.enableSamplePreview);
   const disableSamplePreview = useAppStore((s) => s.disableSamplePreview);
-  const clearSampleData = useAppStore((s) => s.clearSampleData);
-
   const [yearSheetOpen, setYearSheetOpen] = useState(false);
   const [goalEditorOpen, setGoalEditorOpen] = useState(false);
   const [trendMode, setTrendMode] = useState<TrendMode>('count');
@@ -165,7 +162,7 @@ export function DashboardPage() {
   });
   const spicySegments = stats.spicyDistribution
     .filter((s) => s.count > 0)
-    .map((s) => ({ value: s.count, color: SPICY_COLORS[s.level] || SPICY_FALLBACK, label: s.label }));
+    .map((s) => ({ value: s.count, color: SPICY_CHART_COLORS[s.level] || SPICY_FALLBACK, label: s.label }));
   const topSpicy = [...stats.spicyDistribution].sort((a, b) => b.count - a.count)[0] || { level: 0, label: '不辣', count: 0, percent: 0 };
 
   const badgePreview = BADGES.slice(0, BADGE_PREVIEW_COUNT);
@@ -471,7 +468,7 @@ export function DashboardPage() {
           />
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
             {stats.spicyDistribution.map((s) => {
-              const color = SPICY_COLORS[s.level] || '#E23E22';
+              const color = SPICY_CHART_COLORS[s.level] || '#E23E22';
               const active = s.count > 0;
               return (
                 <button

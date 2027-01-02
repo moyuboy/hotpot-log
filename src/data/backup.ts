@@ -54,7 +54,7 @@ export function buildBackupPayload(input: { records: HotpotRecord[]; goals: Year
 
 export interface ParsedBackup { records: HotpotRecord[]; goals: YearGoal[]; sauces: SauceRecipe[]; settings?: Partial<AppSettings>; photos: PhotoEntry[]; exportedAt?: string }
 
-// 备份导入只接受有限的界面设置，绝不从备份文件信任 AI 配置（防止注入 apiKey/useProxy/baseUrl 等）
+// 备份导入只接受有限的界面设置，绝不从备份文件信任 AI 配置（防止注入 API Key、接口地址等配置）
 export function sanitizeImportedSettings(raw: unknown): Partial<Pick<AppSettings, 'selectedYear' | 'theme' | 'seasonMode'>> {
   const out: Partial<Pick<AppSettings, 'selectedYear' | 'theme' | 'seasonMode'>> = {};
   if (!isObj(raw)) return out;

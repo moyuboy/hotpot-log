@@ -41,8 +41,6 @@ export interface SauceRecipe {
   createdAt: number;
 }
 
-export type QwenModelId = 'qwen-vl-plus' | 'qwen-vl-max' | 'qwen3-vl-plus' | 'qwen3-vl-flash' | string;
-
 export type VisionProviderId = 'openrouter' | 'qwen' | 'openai' | 'zhipu' | 'doubao' | 'local' | 'custom';
 
 export interface AiSettings {
@@ -50,7 +48,6 @@ export interface AiSettings {
   apiKey: string;             // 存本机 IndexedDB；调用识图时作为 Authorization Bearer 发给所选服务商
   model: string;              // 模型名称 / 推理接入点 ID，如 google/gemma-4-31b-it:free、qwen3.6-plus
   baseUrl: string;            // OpenAI 兼容接口基地址（自动补全 /chat/completions）
-  useProxy: boolean;          // 兼容保留字段，现已统一浏览器直连（恒为 false）
   autoRecognize: boolean;     // 选图后自动触发 AI 识别（默认 true）
 }
 
@@ -58,7 +55,6 @@ export interface AppSettings {
   selectedYear: number;
   theme: 'light' | 'dark' | 'system';
   seasonMode: boolean; // 火锅季视图（当年10月-次年3月）
-  dismissedInstallHint?: boolean;
   ai: AiSettings;
 }
 

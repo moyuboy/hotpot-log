@@ -1,8 +1,7 @@
 import { getDB } from './db';
 import { defaultAiSettings, normalizeAiSettings } from '../services/qwen';
-import { DEFAULT_TARGET_COUNT } from '../domain/constants';
 import { clampAmountCents } from '../domain/money';
-import { isValidDateString, todayString } from '../domain/date';
+import { isValidDateString } from '../domain/date';
 import type { AppSettings, HotpotDraft, HotpotRecord, PhotoEntry, SauceRecipe, YearGoal } from '../domain/types';
 
 const SETTINGS_KEY = 'app-settings';
@@ -157,7 +156,6 @@ export const repository = {
       selectedYear: saved.selectedYear && saved.selectedYear >= 2000 && saved.selectedYear <= 2100 ? saved.selectedYear : yearNow,
       theme: typeof saved.theme === 'string' && themes.includes(saved.theme as AppSettings['theme']) ? saved.theme as AppSettings['theme'] : defaults.theme,
       seasonMode: saved.seasonMode === true,
-      dismissedInstallHint: saved.dismissedInstallHint === true,
       ai,
     };
   },
@@ -202,7 +200,3 @@ export const repository = {
     await Promise.all([db.clear('records'), db.clear('photos')]);
   },
 };
-
-export function defaultDraftForToday(): HotpotDraft {
-  return { date: todayString(), scene: 'dine_in', shopName: '', broths: [], spicyLevel: 2, ingredients: [], amountCents: 0, peopleCount: 2, rating: 5 };
-}

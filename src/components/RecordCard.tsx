@@ -1,4 +1,3 @@
-import React from 'react';
 import { Utensils, Sparkles, Star } from 'lucide-react';
 import type { HotpotRecord } from '../domain/types';
 import { SCENE_LABELS, brothColor, brothLabel, ingredientLabel } from '../domain/constants';

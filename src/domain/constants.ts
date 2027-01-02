@@ -131,3 +131,4 @@ export const BADGES: BadgeDef[] = [
 ];
 // 年度顿数目标完全可选：0 表示未设目标（不设默认 52 等任何 KPI 指标）
 export const DEFAULT_TARGET_COUNT = 0;
+export const SPICY_CHART_COLORS = ['var(--spicy-0)', 'var(--spicy-1)', 'var(--spicy-2)', 'var(--spicy-3)', 'var(--spicy-4)'];

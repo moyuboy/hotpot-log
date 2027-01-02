@@ -9,12 +9,7 @@ playwright-report
 blob-report
 coverage
 .DS_Store
-tools/
 *.tsbuildinfo
-public-url.txt
 .env
-.env.local
 .vite/
-启动公网火锅App.ps1
-启动公网火锅App.cmd
 .ai-memory/

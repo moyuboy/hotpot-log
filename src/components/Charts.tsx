@@ -1,23 +1,4 @@
-import React from 'react';
 import { formatFullChineseDate } from '../domain/date';
-
-export function ProgressRing({ percent, size = 116, stroke = 11, color = 'var(--brand-fill)', trackColor = 'var(--surface-muted)', children }: {
-  percent: number; size?: number; stroke?: number; color?: string; trackColor?: string; children?: React.ReactNode;
-}) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const clamped = Math.max(0, Math.min(1, percent));
-  const offset = c * (1 - clamped);
-  return (
-    <div style={{ width: size, height: size, position: 'relative', flexShrink: 0 }}>
-      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={trackColor} strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={offset} style={{ transition: 'stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1)' }} />
-      </svg>
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>{children}</div>
-    </div>
-  );
-}
 
 export function BarChart({ bars, valueLabel, height = 140, onBarClick }: {
   bars: { label: string; value: number; highlight?: boolean }[]; valueLabel?: (v: number) => string; height?: number; onBarClick?: (idx: number) => void;

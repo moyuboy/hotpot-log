@@ -40,15 +40,6 @@ const GROUP_ICONS: Record<string, React.ComponentType<{ size?: number; color?: s
   utensils: UtensilsCrossed,
 };
 
-const CODE_STYLE: React.CSSProperties = {
-  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-  fontSize: '0.92em',
-  padding: '1px 4px',
-  borderRadius: 5,
-  background: 'var(--surface-muted)',
-  color: 'var(--text)',
-};
-
 const AI_STATUS_PANEL_STYLE: React.CSSProperties = {
   display: 'flex',
   alignItems: 'flex-start',

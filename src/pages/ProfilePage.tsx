@@ -198,7 +198,6 @@ export function ProfilePage() {
 
   const apiKey = (ai.apiKey || '').trim();
   const keyConfigured = apiKey.length > 0;
-  const keyTail = apiKey.slice(-4);
 
   const budget = yearStats.budget;
   const annualBudget = budget.annualBudgetCents;

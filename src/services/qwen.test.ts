@@ -1,11 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_QWEN_BASE_URL, DEFAULT_QWEN_MODEL, DEFAULT_VISION_BASE_URL, DEFAULT_VISION_MODEL,
-  QwenApiError, VISION_MAX_TOKENS, VISION_PROVIDERS, buildChatEndpoint, buildVisionHttpError,
-  defaultAiSettings, extractJsonObject, normalizeAiSettings, normalizeRecognition,
-  parseVisionCompletionPayload, recognizeHotpot, validateAiSettings,
+  QwenApiError, VISION_CONNECT_TIMEOUT_MS, VISION_MAX_TOKENS, VISION_PROVIDERS, VISION_RETRY_DEFAULT_DELAY_MS,
+  buildChatEndpoint, buildVisionHttpError, defaultAiSettings, extractJsonObject, normalizeAiSettings, normalizeRecognition,
+  parseVisionCompletionPayload, recognizeHotpot, shouldDisableThinking, testVisionConnection, validateAiSettings,
 } from './qwen';
-import { QWEN_CONNECT_TIMEOUT_MS, resolveQwenChatEndpoint, testQwenConnection } from '../data/qwenConnect';
 import type { AiSettings } from '../domain/types';
 
 const FENCE = String.fromCharCode(96, 96, 96);
@@ -20,7 +19,6 @@ function settings(patch: Partial<AiSettings> = {}): AiSettings {
     apiKey: 'sk-or-test',
     model: DEFAULT_VISION_MODEL,
     baseUrl: DEFAULT_VISION_BASE_URL,
-    useProxy: false,
     autoRecognize: true,
     ...patch,
   };
@@ -54,7 +52,7 @@ describe('视觉服务商预设与配置校验（对齐 coffee-diary）', () => 
     expect(d.model).toBe('google/gemma-4-31b-it:free');
     expect(d.baseUrl).toBe('https://openrouter.ai/api/v1');
     expect(d.apiKey).toBe('');
-    expect(d.useProxy).toBe(false);
+    expect(d).not.toHaveProperty('useProxy');
   });
   it('包含 OpenRouter / 百炼 qwen3.6-plus / OpenAI / 智谱 / 豆包 / 本地 / 自定义 预设', () => {
     const ids = VISION_PROVIDERS.map(p => p.id);
@@ -79,19 +77,21 @@ describe('视觉服务商预设与配置校验（对齐 coffee-diary）', () => 
     expect(validateAiSettings(qwenSettings({ apiKey: 'sk-sp-abc' }))).toContain('套餐 Key');
   });
   it('normalizeAiSettings：旧配置自动迁移（未填 provider 的百炼配置识别为 qwen，qwen-vl-plus 升级 qwen3.6-plus）', () => {
-    const legacy = normalizeAiSettings({ apiKey: 'sk-old', model: 'qwen-vl-plus', baseUrl: DEFAULT_QWEN_BASE_URL, useProxy: true, autoRecognize: true } as any);
+    // 旧存档里的 useProxy 字段被忽略且不会回写到返回对象
+    const legacy = normalizeAiSettings({ apiKey: 'sk-old', model: 'qwen-vl-plus', baseUrl: DEFAULT_QWEN_BASE_URL, useProxy: true, autoRecognize: true });
     expect(legacy.provider).toBe('qwen');
     expect(legacy.model).toBe('qwen3.6-plus');
-    expect(legacy.useProxy).toBe(false);
+    expect(legacy).toEqual({ provider: 'qwen', apiKey: 'sk-old', model: 'qwen3.6-plus', baseUrl: DEFAULT_QWEN_BASE_URL, autoRecognize: true });
+    expect(legacy).not.toHaveProperty('useProxy');
     expect(legacy.apiKey).toBe('sk-old');
     const fresh = normalizeAiSettings(undefined);
     expect(fresh.provider).toBe('openrouter');
     expect(fresh.model).toBe(DEFAULT_VISION_MODEL);
-    const oldNoKey = normalizeAiSettings({ apiKey: '', model: 'qwen-vl-plus', baseUrl: DEFAULT_QWEN_BASE_URL, useProxy: true, autoRecognize: true } as any);
+    const oldNoKey = normalizeAiSettings({ apiKey: '', model: 'qwen-vl-plus', baseUrl: DEFAULT_QWEN_BASE_URL, useProxy: true, autoRecognize: true });
     expect(oldNoKey.provider).toBe('openrouter');
     expect(oldNoKey.model).toBe(DEFAULT_VISION_MODEL);
     expect(oldNoKey.baseUrl).toBe(DEFAULT_VISION_BASE_URL);
-    expect(oldNoKey.useProxy).toBe(false);
+    expect(oldNoKey).not.toHaveProperty('useProxy');
     const openrouter = normalizeAiSettings({ provider: 'openrouter', model: '', baseUrl: 'https://openrouter.ai/api/v1' } as any);
     expect(openrouter.model).toBe(DEFAULT_VISION_MODEL);
   });
@@ -159,7 +159,7 @@ describe('recognizeHotpot：模型调用与响应解析', () => {
     expect(res.shopName).toBe('海底捞');
     expect(res.amountCents).toBe(26800);
   });
-  it('百炼 qwen3.6-plus：请求 DashScope 默认地址并带 enable_thinking=false；其他模型不带该参数', async () => {
+  it('百炼 qwen3.6-plus：请求 DashScope 默认地址并带 enable_thinking=false；旧式 qwen-vl-* 模型不带该参数', async () => {
     const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => chatResponse(JSON.stringify({ isHotpot: true, shopName: '百炼店', broths: ['tomato'], ingredients: ['fat_beef'], summary: 'ok' })));
     await recognizeHotpot({ imageDataUrls: [IMAGE], settings: qwenSettings(), fetchImpl: fetchMock as unknown as typeof fetch });
     const [url, init] = fetchMock.mock.calls[0];
@@ -168,9 +168,20 @@ describe('recognizeHotpot：模型调用与响应解析', () => {
     expect(body.model).toBe('qwen3.6-plus');
     expect(body.enable_thinking).toBe(false);
     expect(body.max_tokens).toBe(2048);
-    await recognizeHotpot({ imageDataUrls: [IMAGE], settings: qwenSettings({ model: 'qwen3-vl-plus' }), fetchImpl: fetchMock as unknown as typeof fetch });
+    await recognizeHotpot({ imageDataUrls: [IMAGE], settings: qwenSettings({ model: 'qwen-vl-max' }), fetchImpl: fetchMock as unknown as typeof fetch });
     const body2 = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
     expect(body2.enable_thinking).toBeUndefined();
+  });
+  it('非默认百炼地址（自定义路径）下 qwen3.6-plus 与 qwen3-vl-* 同样带 enable_thinking=false；旧式 qwen-vl-* 不传', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => chatResponse(JSON.stringify({ isHotpot: true, shopName: '专属百炼店', summary: 'ok' })));
+    const customQwen = 'https://dashscope.aliyuncs.com/api/v1';
+    await recognizeHotpot({ imageDataUrls: [IMAGE], settings: qwenSettings({ baseUrl: customQwen, model: 'qwen3.6-plus' }), fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(fetchMock.mock.calls[0][0]).toBe(customQwen + '/chat/completions');
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).enable_thinking).toBe(false);
+    await recognizeHotpot({ imageDataUrls: [IMAGE], settings: qwenSettings({ baseUrl: customQwen, model: 'qwen3-vl-plus' }), fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).enable_thinking).toBe(false);
+    await recognizeHotpot({ imageDataUrls: [IMAGE], settings: qwenSettings({ baseUrl: customQwen, model: 'qwen-vl-max' }), fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body)).enable_thinking).toBeUndefined();
   });
   it('配置校验失败时不发请求：未填 Key、旧模型 qwen-vl-plus 下线提示、无图片', async () => {
     const noImg = await expectQwenError(recognizeHotpot({ imageDataUrls: [], settings: settings() }));
@@ -273,61 +284,114 @@ describe('recognizeHotpot：模型调用与响应解析', () => {
   });
 });
 
-describe('testQwenConnection：连接测试与设置一致', () => {
-  it('使用所选服务商的 endpoint 与 Bearer Key；OpenRouter 默认无 enable_thinking；百炼 qwen3.6-plus 带 enable_thinking=false', async () => {
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({ choices: [{ message: { content: '{"ok":true}' } }] }));
-    vi.stubGlobal('fetch', fetchMock);
-    const r1 = await testQwenConnection(settings());
-    expect(r1.ok).toBe(true);
-    expect(r1.message).toContain(DEFAULT_VISION_MODEL);
-    expect(fetchMock.mock.calls[0][0]).toBe(OPENROUTER_ENDPOINT);
-    const h1 = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
+describe('shouldDisableThinking：仅百炼官方主机上的非旧式 qwen-vl-* 模型关闭思考', () => {
+  it('默认百炼地址与自定义百炼路径下的思考模型返回 true；旧式 qwen-vl-* 与其他服务商返回 false', () => {
+    expect(shouldDisableThinking(DEFAULT_QWEN_BASE_URL, DEFAULT_QWEN_MODEL)).toBe(true);
+    expect(shouldDisableThinking('https://dashscope.aliyuncs.com/api/v1', 'qwen3.6-plus')).toBe(true);
+    expect(shouldDisableThinking('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', 'qwen3-vl-plus')).toBe(true);
+    expect(shouldDisableThinking('https://DASHSCOPE.aliyuncs.com/compatible-mode/v1', 'qwen3.6-plus')).toBe(true);
+    expect(shouldDisableThinking(DEFAULT_QWEN_BASE_URL, 'qwen-vl-plus')).toBe(false);
+    expect(shouldDisableThinking(DEFAULT_QWEN_BASE_URL, 'qwen-vl-max')).toBe(false);
+    expect(shouldDisableThinking(DEFAULT_VISION_BASE_URL, 'qwen3.6-plus')).toBe(false);
+    expect(shouldDisableThinking('https://dashscope.aliyuncs.com.evil.example/v1', 'qwen3.6-plus')).toBe(false);
+    expect(shouldDisableThinking('', 'qwen3.6-plus')).toBe(false);
+    expect(shouldDisableThinking('不是地址', 'qwen3.6-plus')).toBe(false);
+  });
+});
+
+describe('testVisionConnection：连接测试复用识图请求链路', () => {
+  it('成功时 ok:true 并返回模型名提示；使用所选服务商 endpoint、Bearer、Idempotency-Key、非流式 max_tokens=64；百炼 qwen3.6-plus 带 enable_thinking=false', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({ choices: [{ message: { content: '{"ok":true}' }, finish_reason: 'stop' }] }));
+    const r1 = await testVisionConnection(settings(), { fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(r1).toEqual({ ok: true, message: DEFAULT_VISION_MODEL + ' 连接正常，可以开始识图了' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url1, init1] = fetchMock.mock.calls[0];
+    expect(url1).toBe(OPENROUTER_ENDPOINT);
+    expect(init1?.method).toBe('POST');
+    expect(init1?.redirect).toBe('error');
+    expect(init1?.credentials).toBe('omit');
+    const h1 = (init1?.headers || {}) as Record<string, string>;
     expect(h1['Authorization']).toBe('Bearer sk-or-test');
+    expect(h1['Content-Type']).toBe('application/json');
     expect(h1['Idempotency-Key']).toBeTruthy();
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).enable_thinking).toBeUndefined();
-    const r2 = await testQwenConnection(qwenSettings());
+    const b1 = JSON.parse(String(init1?.body));
+    expect(b1.model).toBe(DEFAULT_VISION_MODEL);
+    expect(b1.stream).toBe(false);
+    expect(b1.max_tokens).toBe(64);
+    expect(b1.enable_thinking).toBeUndefined();
+    expect(b1.messages[1].content).toContain('{"ok":true}');
+
+    const r2 = await testVisionConnection(qwenSettings(), { fetchImpl: fetchMock as unknown as typeof fetch });
     expect(r2.ok).toBe(true);
     expect(fetchMock.mock.calls[1][0]).toBe(QWEN_ENDPOINT);
-    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).enable_thinking).toBe(false);
+    const b2 = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+    expect(b2.model).toBe(DEFAULT_QWEN_MODEL);
+    expect(b2.max_tokens).toBe(64);
+    expect(b2.enable_thinking).toBe(false);
+
+    // 非默认百炼地址上的 qwen3.6-plus 同样关闭思考
+    const r3 = await testVisionConnection(qwenSettings({ baseUrl: 'https://dashscope.aliyuncs.com/api/v1' }), { fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(r3.ok).toBe(true);
+    expect(fetchMock.mock.calls[2][0]).toBe('https://dashscope.aliyuncs.com/api/v1/chat/completions');
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body)).enable_thinking).toBe(false);
   });
-  it('配置错误时不发请求并返回中文提示：缺 Key、旧模型已下线、套餐 Key 用错地址', async () => {
-    const fetchMock = vi.fn();
-    const r1 = await testQwenConnection(settings({ apiKey: '' }));
+  it('401 鉴权失败返回 ok:false 与中文提示，默认不重试', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => badJson('Invalid API-key', 401));
+    const r401 = await testVisionConnection(settings(), { fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(r401.ok).toBe(false);
+    expect(r401.message).toContain('API Key 无效');
+    expect(r401.message).toContain('Invalid API-key');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+  it('配置错误时不发请求，直接返回 ok:false 与中文提示：缺 Key、旧模型已下线、套餐 Key 用错地址', async () => {
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => jsonResponse({}));
+    const r1 = await testVisionConnection(settings({ apiKey: '' }), { fetchImpl: fetchMock as unknown as typeof fetch });
     expect(r1.ok).toBe(false);
     expect(r1.message).toContain('API Key');
-    const r2 = await testQwenConnection(qwenSettings({ model: 'qwen-vl-plus' }));
+    const r2 = await testVisionConnection(qwenSettings({ model: 'qwen-vl-plus' }), { fetchImpl: fetchMock as unknown as typeof fetch });
     expect(r2.ok).toBe(false);
     expect(r2.message).toContain('已下线');
-    const r3 = await testQwenConnection(qwenSettings({ apiKey: 'sk-sp-plan' }));
+    const r3 = await testVisionConnection(qwenSettings({ apiKey: 'sk-sp-plan' }), { fetchImpl: fetchMock as unknown as typeof fetch });
     expect(r3.ok).toBe(false);
     expect(r3.message).toContain('套餐 Key');
     expect(fetchMock).not.toHaveBeenCalled();
   });
-  it('HTTP 错误友好提示与网络错误/超时处理；200 但无 content 给出格式异常提示', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => badJson('Invalid API-key', 401)));
-    const r401 = await testQwenConnection(settings());
-    expect(r401.ok).toBe(false);
-    expect(r401.message).toContain('API Key 无效');
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('<!doctype html><html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } })));
-    const rHtml = await testQwenConnection(settings());
-    expect(rHtml.ok).toBe(false);
-    expect(rHtml.message).toContain('格式异常');
-    vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
-    const rNet = await testQwenConnection(settings());
+  it('网络失败、超时返回友好中文提示而不抛异常；默认超时 20 秒', async () => {
+    expect(VISION_CONNECT_TIMEOUT_MS).toBe(20000);
+    const rNet = await testVisionConnection(settings(), { fetchImpl: vi.fn(async () => { throw new TypeError('Failed to fetch'); }) as unknown as typeof fetch });
     expect(rNet.ok).toBe(false);
-    expect(rNet.message).toContain('无法连接 AI 服务');
+    expect(rNet.message).toContain('请求没有发出去或响应中断');
     expect(rNet.message).toContain('CORS');
     vi.useFakeTimers();
-    vi.stubGlobal('fetch', vi.fn((_u: any, init: any) => new Promise<Response>((_res, rej) => { init?.signal?.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))); })));
-    const p = testQwenConnection(settings());
-    await vi.advanceTimersByTimeAsync(QWEN_CONNECT_TIMEOUT_MS + 20);
-    const rTimeout = await p;
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })));
+    }));
+    const pending = testVisionConnection(settings(), { fetchImpl: fetchMock as unknown as typeof fetch });
+    await vi.advanceTimersByTimeAsync(VISION_CONNECT_TIMEOUT_MS - 100);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(120);
+    const rTimeout = await pending;
     expect(rTimeout.ok).toBe(false);
-    expect(rTimeout.message).toContain('超时');
+    expect(rTimeout.message).toContain('连接测试超时');
+    expect(rTimeout.message).toContain('20 秒');
   });
-  it('resolveQwenChatEndpoint 统一按配置地址补全 /chat/completions', () => {
-    expect(resolveQwenChatEndpoint(settings({ baseUrl: 'https://proxy.example.com/v1/' }))).toBe('https://proxy.example.com/v1/chat/completions');
-    expect(resolveQwenChatEndpoint(settings({ baseUrl: 'https://proxy.example.com/v1/chat/completions/' }))).toBe('https://proxy.example.com/v1/chat/completions');
-    expect(resolveQwenChatEndpoint(settings({ baseUrl: '' }))).toBe('');
+  it('200 但响应不是合法 JSON 或没有 content 时返回 ok:false 与格式/空响应提示', async () => {
+    const rHtml = await testVisionConnection(settings(), { fetchImpl: vi.fn(async () => new Response('<!doctype html><html></html>', { status: 200, headers: { 'Content-Type': 'text/html' } })) as unknown as typeof fetch });
+    expect(rHtml.ok).toBe(false);
+    expect(rHtml.message).toContain('不是有效 JSON');
+    const rEmpty = await testVisionConnection(settings(), { fetchImpl: vi.fn(async () => jsonResponse({ choices: [{ message: { content: '' }, finish_reason: 'stop' }] })) as unknown as typeof fetch });
+    expect(rEmpty.ok).toBe(false);
+    expect(rEmpty.message).toContain('没有返回');
+  });
+  it('maxRetries 可选：503 时按配置重试一次后成功，仍共用同一个 Idempotency-Key', async () => {
+    vi.useFakeTimers();
+    let calls = 0;
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => { calls++; return calls === 1 ? badJson('Service Unavailable', 503) : jsonResponse({ choices: [{ message: { content: '{"ok":true}' } }] }); });
+    const pending = testVisionConnection(settings(), { fetchImpl: fetchMock as unknown as typeof fetch, maxRetries: 1 });
+    await vi.advanceTimersByTimeAsync(VISION_RETRY_DEFAULT_DELAY_MS + 10);
+    const res = await pending;
+    expect(res.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((fetchMock.mock.calls[0][1]?.headers as any)['Idempotency-Key']).toBe((fetchMock.mock.calls[1][1]?.headers as any)['Idempotency-Key']);
   });
 });

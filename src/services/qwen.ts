@@ -10,6 +10,7 @@ export const DEFAULT_VISION_MODEL = 'google/gemma-4-31b-it:free';
 export const DEFAULT_QWEN_BASE_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1';
 export const DEFAULT_QWEN_MODEL = 'qwen3.6-plus';
 export const VISION_REQUEST_TIMEOUT_MS = 75000;
+export const VISION_CONNECT_TIMEOUT_MS = 20000;
 export const VISION_MAX_TOKENS = 2048;
 export const VISION_RESPONSE_MAX_BYTES = 4 * 1024 * 1024;
 export const VISION_RETRY_DEFAULT_DELAY_MS = 1200;
@@ -111,24 +112,20 @@ export function getProviderPreset(id: string | undefined | null): VisionProvider
   return VISION_PROVIDERS.find(p => p.id === id) || VISION_PROVIDERS.find(p => p.id === 'custom')!;
 }
 
-// 兼容旧代码导出：百炼服务商可用模型
-export const QWEN_MODEL_OPTIONS = getProviderPreset('qwen').models;
-
 export function defaultAiSettings(): AiSettings {
   return {
     provider: 'openrouter',
     apiKey: '', // 绝不在构建期环境变量里注入任何 Key（会打包进公开 JS）；由用户在设置页填写并只存本机
     model: DEFAULT_VISION_MODEL,
     baseUrl: DEFAULT_VISION_BASE_URL,
-    useProxy: false, // 兼容字段：现已统一浏览器直连（对齐 coffee-diary）
     autoRecognize: true,
   };
 }
 
 // 读取旧配置时的迁移：新用户用 OpenRouter 免费视觉模型；老用户保留原服务商，百炼 qwen-vl-plus 自动升级 qwen3.6-plus
-export function normalizeAiSettings(raw: Partial<AiSettings> | null | undefined): AiSettings {
-  const d = defaultAiSettings();
-  const saved = (raw && typeof raw === 'object' ? raw : {}) as Partial<AiSettings>;
+// 入参兼容任意旧存档对象（如带已废弃的 useProxy 字段）：只读取已知字段，返回对象不包含已删除字段
+export function normalizeAiSettings(raw: Partial<AiSettings> | Record<string, unknown> | null | undefined): AiSettings {
+  const saved: Record<string, unknown> = raw && typeof raw === 'object' ? raw : {};
   let baseUrl = typeof saved.baseUrl === 'string' && saved.baseUrl.trim() ? saved.baseUrl.trim().slice(0, 300) : '';
   let provider: VisionProviderId | '' = '';
   if (typeof saved.provider === 'string' && VISION_PROVIDERS.some(p => p.id === saved.provider)) provider = saved.provider as VisionProviderId;
@@ -158,7 +155,6 @@ export function normalizeAiSettings(raw: Partial<AiSettings> | null | undefined)
     apiKey: typeof saved.apiKey === 'string' ? saved.apiKey : '',
     model,
     baseUrl,
-    useProxy: false,
     autoRecognize: typeof saved.autoRecognize === 'boolean' ? saved.autoRecognize : true,
   };
 }
@@ -201,6 +197,14 @@ export function validateAiSettings(settings: Pick<AiSettings, 'provider' | 'apiK
     if (model === 'qwen-vl-plus') return `百炼模型 qwen-vl-plus 已下线，请将模型名称改为 ${DEFAULT_QWEN_MODEL}。`;
   }
   return '';
+}
+
+// 百炼（DashScope 官方主机）上的思考模型需要显式关闭思考；仅旧式 qwen-vl-* 视觉模型不支持 enable_thinking 参数
+export function shouldDisableThinking(baseUrl: string, model: string): boolean {
+  let hostname = '';
+  try { hostname = new URL(String(baseUrl || '').trim()).hostname.toLowerCase(); } catch { return false; }
+  if (hostname !== 'dashscope.aliyuncs.com') return false;
+  return !String(model || '').trim().toLowerCase().startsWith('qwen-vl-');
 }
 
 const IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg', 'image/pjpeg', 'image/webp']);
@@ -555,9 +559,26 @@ export interface RecognizeOptions {
   maxRetries?: number;
 }
 
-export async function recognizeHotpot(opts: RecognizeOptions): Promise<HotpotRecognition> {
-  const images = (opts.imageDataUrls || []).filter(s => typeof s === 'string' && s.startsWith('data:image/')).slice(0, 4);
-  if (images.length === 0) throw new QwenApiError('请先上传至少一张有效的图片', 'no_image');
+interface VisionChatOptions {
+  settings: AiSettings;
+  payload: Record<string, unknown>;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+  retryDelayMs?: number;
+  maxRetries?: number;
+  timeoutLabel?: string;
+}
+
+interface VisionChatResult {
+  endpoint: string;
+  model: string;
+  answer: string;
+}
+
+// 识图与连接测试共用的请求执行器：配置校验、请求头、Idempotency-Key、enable_thinking、
+// fetch、超时与取消、响应体大小限制、HTTP 错误映射、重试与响应内容解析
+async function requestVisionCompletion(opts: VisionChatOptions): Promise<VisionChatResult> {
   const s = opts.settings;
   const preset = getProviderPreset(s.provider);
   const baseUrl = (s.baseUrl || preset.baseUrl || '').trim();
@@ -571,18 +592,9 @@ export async function recognizeHotpot(opts: RecognizeOptions): Promise<HotpotRec
   const endpoint = buildChatEndpoint(baseUrl);
   const isQwen = /dashscope\.aliyuncs\.com/i.test(endpoint);
 
-  const userText = buildPrompt() + (opts.noteHint ? `\n用户补充提示：${opts.noteHint.slice(0, 100)}` : '') + (images.length > 1 ? '\n这些图片可能包含同一顿火锅的锅底、菜品或小票，请综合识别；重复的内容只计一次。' : '');
-  const payload: Record<string, unknown> = {
-    model,
-    stream: false,
-    max_tokens: VISION_MAX_TOKENS,
-    messages: [
-      { role: 'system', content: '你是一个严谨的中文火锅美食与票据 OCR 助手。请严格按指定 JSON 格式输出；只输出 JSON，不要输出 Markdown 代码块、解释或多余文字。' },
-      { role: 'user', content: [{ type: 'text', text: userText }, ...images.map(url => ({ type: 'image_url', image_url: { url } }))] },
-    ],
-  };
-  // 对齐 coffee-diary：百炼 qwen3.6-plus 为思考模型，识图必须关闭思考（不支持的模型不传）
-  if (endpoint === buildChatEndpoint(DEFAULT_QWEN_BASE_URL) && model === DEFAULT_QWEN_MODEL) payload.enable_thinking = false;
+  const payload: Record<string, unknown> = { ...opts.payload, model };
+  // 对齐 coffee-diary：百炼上的思考模型识图/连接测试必须关闭思考（不支持的旧式视觉模型不传）
+  if (shouldDisableThinking(baseUrl, model)) payload.enable_thinking = false;
 
   const headers: Record<string, string> = { 'Content-Type': 'application/json', 'Idempotency-Key': createIdempotencyKey() };
   if (apiKey) headers.Authorization = 'Bearer ' + apiKey;
@@ -591,6 +603,7 @@ export async function recognizeHotpot(opts: RecognizeOptions): Promise<HotpotRec
   const timeoutMs = opts.timeoutMs ?? VISION_REQUEST_TIMEOUT_MS;
   const maxRetries = opts.maxRetries ?? 1;
   const retryDelayMs = opts.retryDelayMs ?? VISION_RETRY_DEFAULT_DELAY_MS;
+  const timeoutMessage = `${opts.timeoutLabel ?? '识图'}超时：模型或网络在 ${Math.round(timeoutMs / 1000)} 秒内没有完成响应。请检查网络后重试，或更换更快的视觉模型。`;
   const externalSignal = opts.signal;
   const bodyText = JSON.stringify(payload);
 
@@ -614,7 +627,7 @@ export async function recognizeHotpot(opts: RecognizeOptions): Promise<HotpotRec
         });
       } catch (err: any) {
         if (externalSignal?.aborted) throw new QwenApiError('已取消 AI 识别', 'cancelled');
-        if (timedOut) throw new QwenApiError(`识图超时：模型或网络在 ${Math.round(timeoutMs / 1000)} 秒内没有完成响应。请检查网络后重试，或更换更快的视觉模型。`, 'timeout');
+        if (timedOut) throw new QwenApiError(timeoutMessage, 'timeout');
         if (err?.name === 'AbortError') throw new QwenApiError('已取消 AI 识别', 'cancelled');
         throw new QwenApiError(`请求没有发出去或响应中断（${err?.message || '网络异常'}）：请检查网络、API 地址，或服务商是否允许浏览器跨域（CORS）调用。`, 'network_error');
       }
@@ -623,7 +636,7 @@ export async function recognizeHotpot(opts: RecognizeOptions): Promise<HotpotRec
         rawText = await readResponseTextLimited(resp);
       } catch (readErr: any) {
         if (externalSignal?.aborted) throw new QwenApiError('已取消 AI 识别', 'cancelled');
-        if (timedOut) throw new QwenApiError(`识图超时：模型或网络在 ${Math.round(timeoutMs / 1000)} 秒内没有完成响应。请检查网络后重试，或更换更快的视觉模型。`, 'timeout');
+        if (timedOut) throw new QwenApiError(timeoutMessage, 'timeout');
         if (readErr instanceof QwenApiError) throw readErr;
         if (!resp.ok) rawText = '';
         else throw new QwenApiError('读取模型响应失败，请稍后重试', 'network_error');
@@ -643,11 +656,60 @@ export async function recognizeHotpot(opts: RecognizeOptions): Promise<HotpotRec
         throw new QwenApiError('接口返回的内容不是有效 JSON，请检查 API 地址或稍后重试', 'bad_response');
       }
       const answer = parseVisionCompletionPayload(json);
-      const parsed = extractJsonObject(answer);
-      return normalizeRecognition(parsed);
+      return { endpoint, model, answer };
     } finally {
       clearTimeout(timer);
       if (externalSignal) externalSignal.removeEventListener('abort', onExternalAbort);
     }
+  }
+}
+
+export async function recognizeHotpot(opts: RecognizeOptions): Promise<HotpotRecognition> {
+  const images = (opts.imageDataUrls || []).filter(s => typeof s === 'string' && s.startsWith('data:image/')).slice(0, 4);
+  if (images.length === 0) throw new QwenApiError('请先上传至少一张有效的图片', 'no_image');
+  const userText = buildPrompt() + (opts.noteHint ? `\n用户补充提示：${opts.noteHint.slice(0, 100)}` : '') + (images.length > 1 ? '\n这些图片可能包含同一顿火锅的锅底、菜品或小票，请综合识别；重复的内容只计一次。' : '');
+  const { answer } = await requestVisionCompletion({
+    settings: opts.settings,
+    payload: {
+      stream: false,
+      max_tokens: VISION_MAX_TOKENS,
+      messages: [
+        { role: 'system', content: '你是一个严谨的中文火锅美食与票据 OCR 助手。请严格按指定 JSON 格式输出；只输出 JSON，不要输出 Markdown 代码块、解释或多余文字。' },
+        { role: 'user', content: [{ type: 'text', text: userText }, ...images.map(url => ({ type: 'image_url', image_url: { url } }))] },
+      ],
+    },
+    signal: opts.signal,
+    timeoutMs: opts.timeoutMs,
+    fetchImpl: opts.fetchImpl,
+    retryDelayMs: opts.retryDelayMs,
+    maxRetries: opts.maxRetries,
+  });
+  const parsed = extractJsonObject(answer);
+  return normalizeRecognition(parsed);
+}
+
+// 轻量连接测试：复用识图的同一条请求链路（配置校验、鉴权、幂等键、关闭思考、响应解析），发送一条极简非流式文本请求；永不向外抛异常
+export async function testVisionConnection(settings: AiSettings, options?: { fetchImpl?: typeof fetch; timeoutMs?: number; maxRetries?: number }): Promise<{ ok: boolean; message: string }> {
+  try {
+    const { model } = await requestVisionCompletion({
+      settings,
+      payload: {
+        stream: false,
+        max_tokens: 64,
+        messages: [
+          { role: 'system', content: '你是连接测试助手，只返回一行 JSON，不要输出其他内容。' },
+          { role: 'user', content: '请只回复 {"ok":true}，不要输出代码块或解释。' },
+        ],
+      },
+      fetchImpl: options?.fetchImpl,
+      timeoutMs: options?.timeoutMs ?? VISION_CONNECT_TIMEOUT_MS,
+      maxRetries: options?.maxRetries ?? 0,
+      timeoutLabel: '连接测试',
+    });
+    return { ok: true, message: model + ' 连接正常，可以开始识图了' };
+  } catch (err) {
+    if (err instanceof QwenApiError) return { ok: false, message: err.message };
+    const detail = err instanceof Error && err.message ? err.message : '未知错误';
+    return { ok: false, message: '连接测试失败（' + detail + '），请稍后重试' };
   }
 }

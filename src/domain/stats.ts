@@ -78,7 +78,7 @@ export function computeYearStats(
   const completionRate = targetCount > 0 ? totalCount / targetCount : 0;
   const remainingCount = targetCount > 0 ? Math.max(0, targetCount - totalCount) : 0;
 
-  const monthlyCounts = Array.from({ length: 12 }, (_, i) => 0);
+  const monthlyCounts = Array.from({ length: 12 }, () => 0);
   const monthlyCents = Array.from({ length: 12 }, () => 0);
   for (const r of sorted) {
     const m = Number(r.date.slice(5, 7)) - 1;

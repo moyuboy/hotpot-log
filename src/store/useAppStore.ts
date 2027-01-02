@@ -298,7 +298,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (mode === 'replace') {
       // 单事务原子替换 records / photos / goals / sauces，失败自动整体回滚，不会出现清空后导入失败的数据丢失
       await repository.replaceAllDataAtomic({ records: parsed.records, photos: parsed.photos, goals: parsed.goals, sauces: parsed.sauces });
-      // 仅接受白名单界面设置；AI 配置（apiKey/baseUrl/useProxy）始终保留本机当前值，不信任备份内容
+      // 仅接受白名单界面设置；AI 配置（apiKey/baseUrl 等 API 配置）始终保留本机当前值，不信任备份内容
       const current = get().settings;
       const mergedSettings = {
         ...current,

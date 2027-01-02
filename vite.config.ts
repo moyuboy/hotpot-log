@@ -1,22 +1,6 @@
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
-import { handleQwenProxy } from './scripts/qwen-proxy.mjs';
-
-function qwenProxyPlugin(): Plugin {
-  const attach = (server: { middlewares: { use: (fn: (req: any, res: any, next: () => void) => void) => void } }) => {
-    server.middlewares.use((req, res, next) => {
-      handleQwenProxy(req, res).then((handled) => {
-        if (!handled) next();
-      }).catch(next);
-    });
-  };
-  return {
-    name: 'hotpot-qwen-proxy',
-    configureServer: attach,
-    configurePreviewServer: attach,
-  };
-}
 
 export default defineConfig(({ mode }) => {
   const isPages = mode === 'github-pages';
@@ -39,7 +23,6 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       react(),
-      qwenProxyPlugin(),
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['icons/icon.svg', 'icons/apple-touch-icon.png'],
@@ -62,7 +45,6 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           navigateFallback: `${base}index.html`,
-          navigateFallbackDenylist: [/\/api\//],
           globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         },
         devOptions: { enabled: false },
