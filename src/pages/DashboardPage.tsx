@@ -37,7 +37,7 @@ function IconBubble({ children, size = 28 }: { children: ReactNode; size?: numbe
 
 function KpiCard({ icon, label, value, sub }: { icon: ReactNode; label: string; value: string; sub: string }) {
   return (
-    <div className="card" style={{ padding: '13px 14px 12px', display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0, boxShadow: 'none' }}>
+    <div className="card" style={{ padding: '13px 14px 12px', marginTop: 0, display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0, boxShadow: 'none' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
         <span style={{ color: 'var(--text-3)', display: 'inline-flex', flexShrink: 0 }}>{icon}</span>
         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>

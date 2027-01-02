@@ -32,6 +32,37 @@ export function App() {
 
   useEffect(() => { init(); }, [init]);
 
+  // 回到前台或加载时检查 PWA 更新：有新版本且未在填写弹层时自动刷新一次，避免长期停留在旧界面
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    let pendingReload = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    const reloadIfIdle = () => {
+      if (!pendingReload || document.querySelector('.sheet')) return;
+      pendingReload = false;
+      window.location.reload();
+    };
+    const onControllerChange = () => {
+      if (!hadController) return;
+      pendingReload = true;
+      reloadIfIdle();
+    };
+    const checkUpdate = () => {
+      if (document.visibilityState !== 'visible') return;
+      reloadIfIdle();
+      navigator.serviceWorker.getRegistration()
+        .then(reg => { if (reg) void reg.update().catch(() => undefined); })
+        .catch(() => undefined);
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+    document.addEventListener('visibilitychange', checkUpdate);
+    checkUpdate();
+    return () => {
+      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+      document.removeEventListener('visibilitychange', checkUpdate);
+    };
+  }, []);
+
   useEffect(() => {
     if (!loaded) return;
     applyThemeDom();

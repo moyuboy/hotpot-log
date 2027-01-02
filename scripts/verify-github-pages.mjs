@@ -70,6 +70,8 @@ await page.waitForSelector('[data-testid="fab-add"]', { timeout: 30000 });
 const bodyAfterReload = await page.textContent('body');
 const persisted = bodyAfterReload.includes('Pages线上火锅测试');
 const hasSummaryAfterRecord = await page.locator('[data-testid="annual-summary-card"]').isVisible().catch(() => false);
+const kpiTops = await page.evaluate(() => Array.from(document.querySelectorAll('.page-body .card')).filter(el => /顿均消费|人均实付/.test(el.textContent || '')).map(el => Math.round(el.getBoundingClientRect().top)));
+const kpiAligned = kpiTops.length === 2 && kpiTops[0] === kpiTops[1];
 
 // 在 GitHub Pages 上配置 Qwen Key（应默认关闭同源代理）
 await page.getByTestId('tab-profile').click();
@@ -97,5 +99,5 @@ const bodyFinal = await page.textContent('body');
 const aiSaved = bodyFinal.includes('线上直连识别火锅');
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 
-console.log(JSON.stringify({ title, noKpiText, emptyHeroVisible, hasSummaryAfterRecord, swScope, persisted, providerLabel, modelValue, apiProxyCalls, aiDirectUrl, aiRequestModel, aiAuthHeader, aiSaved, overflow, pageErrors, consoleErrors: consoleErrors.slice(0, 5) }, null, 2));
+console.log(JSON.stringify({ title, noKpiText, emptyHeroVisible, hasSummaryAfterRecord, kpiTops, kpiAligned, swScope, persisted, providerLabel, modelValue, apiProxyCalls, aiDirectUrl, aiRequestModel, aiAuthHeader, aiSaved, overflow, pageErrors, consoleErrors: consoleErrors.slice(0, 5) }, null, 2));
 await browser.close();
