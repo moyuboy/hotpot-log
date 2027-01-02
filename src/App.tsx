@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LayoutGrid, NotebookText, UserRound, Plus, PartyPopper, RotateCcw } from 'lucide-react';
+import { LayoutGrid, NotebookText, UserRound, Plus, PartyPopper, RotateCcw, Sparkles } from 'lucide-react';
 import { useAppStore } from './store/useAppStore';
 import { DashboardPage } from './pages/DashboardPage';
 import { RecordsPage } from './pages/RecordsPage';
@@ -111,6 +111,25 @@ export function App() {
   return (
     <div className="desktop-backdrop">
       <div className="phone-stage">
+        <header className="ios-nav glass">
+          <div className="ios-nav-inner">
+            <div className="ios-brand">
+              <span className="ios-brand-mark" aria-hidden="true">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M4 11h16c0 4.5-3.5 8-8 8s-8-3.5-8-8Z" fill="#fff" opacity="0.95" />
+                  <path d="M2 11h20" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+                  <path d="M9 7c-1-1.2 1-2.2 0-3.5M13.5 7c-1-1.2 1-2.2 0-3.5" stroke="#FFE0B2" strokeWidth="1.7" strokeLinecap="round" />
+                </svg>
+              </span>
+              <span className="ios-brand-name">锅记</span>
+              <span className="ios-brand-sub">年度火锅手账</span>
+            </div>
+            <button type="button" className="ios-nav-action" onClick={() => openNewRecord()} aria-label="顶部记一笔">
+              <Sparkles size={14} /> 拍照 / 记账
+            </button>
+          </div>
+        </header>
+
         <div className="phone-scroll-area" ref={scrollRef}>
           <div style={{ display: activeTab === 'dashboard' ? 'block' : 'none' }}><DashboardPage /></div>
           <div style={{ display: activeTab === 'records' ? 'block' : 'none' }}><RecordsPage /></div>

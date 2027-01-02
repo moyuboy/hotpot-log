@@ -4,7 +4,7 @@ import {
   Images, Layers, Leaf, Loader2, Minus, Plus, RefreshCw, Settings2, Sparkles, UtensilsCrossed, Wand2, X,
 } from 'lucide-react';
 import { Sheet, ActionSheet } from '../components/Overlay';
-import { StarRow } from '../components/Artwork';
+import { StarRow, HotpotIllustration } from '../components/Artwork';
 import { QwenSettingsSheet } from '../components/QwenSettingsSheet';
 import { useAppStore } from '../store/useAppStore';
 import {
@@ -762,12 +762,15 @@ export function RecordFormSheet() {
 
   const aiCardContent = (
     <>
+      {showInvite && (
+        <div className="form-ai-art" aria-hidden="true"><HotpotIllustration size={56} variant="yuanyang" /></div>
+      )}
       {showInvite ? (
-        <div className="form-ai-head">
+        <div className="form-ai-head with-art">
           <span className="form-ai-mark" aria-hidden="true"><Sparkles size={18} /></span>
           <div style={{ minWidth: 0 }}>
             <div className="form-ai-title">拍张火锅照，AI 帮你记</div>
-            <div className="form-ai-sub">锅底、涮菜与账单自动填好，识别结果可核对修改</div>
+            <div className="form-ai-sub">锅底、涮菜、账单自动填好</div>
           </div>
         </div>
       ) : (

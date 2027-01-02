@@ -17,30 +17,42 @@ button:focus:not(:focus-visible) { outline: none; }
 .num, time, .date, input[type='date'], input[type='time'] { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: 'tnum' 1, 'lnum' 1; }
 
 /* 桌面端手机舞台 */
-.desktop-backdrop { min-height: 100dvh; width: 100%; background: #ECE6DD; display: flex; justify-content: center; align-items: flex-start; }
-:root[data-theme='dark'] .desktop-backdrop { background: #0B0907; }
+.desktop-backdrop { min-height: 100dvh; width: 100%; background: radial-gradient(ellipse at 20% 0%, rgba(226,62,34,0.09), transparent 50%), radial-gradient(ellipse at 90% 100%, rgba(242,184,75,0.14), transparent 45%), #F1EAE0; display: flex; justify-content: center; align-items: flex-start; }
+:root[data-theme='dark'] .desktop-backdrop { background: radial-gradient(ellipse at 20% 0%, rgba(255,84,56,0.10), transparent 50%), #0D0A08; }
 .phone-stage { position: relative; width: 100%; max-width: 430px; min-height: 100dvh; background: var(--bg); box-shadow: 0 0 80px rgba(60, 35, 18, 0.12); overflow-x: clip; }
 @media (min-width: 600px) {
   .desktop-backdrop { align-items: center; }
   .phone-stage { margin: 22px 0; min-height: calc(100dvh - 44px); border-radius: 44px; border: 8px solid #1D1612; overflow: clip; max-height: calc(100dvh - 44px); height: calc(100dvh - 44px); display: flex; flex-direction: column; box-shadow: 0 30px 80px rgba(30, 16, 8, 0.26), 0 0 0 1px rgba(0, 0, 0, 0.12); }
-  .phone-scroll-area { flex: 1; overflow-y: auto; position: relative; min-height: 0; overscroll-behavior: contain; }
+  .phone-scroll-area { flex: 1; overflow-y: auto; position: relative; min-height: 0; overscroll-behavior: contain; background: var(--page-glow); }
   .page-body { padding-bottom: 48px; }
 }
 @media (max-width: 599px) {
   .phone-stage { display: flex; flex-direction: column; }
-  .phone-scroll-area { position: relative; flex: 1; }
+  .phone-scroll-area { position: relative; flex: 1; background: var(--page-glow); }
 }
 
 /* 毛玻璃材质 */
 .glass { backdrop-filter: saturate(180%) blur(22px); -webkit-backdrop-filter: saturate(180%) blur(22px); background: var(--glass-bg); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .glass { background: var(--bg); } }
 
+/* 品牌顶栏：手账标识 + 快捷入口 */
+.ios-nav { position: sticky; top: 0; z-index: 35; flex-shrink: 0; padding-top: var(--safe-top); border-bottom: 0.5px solid var(--border); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset; }
+.ios-nav-inner { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 50px; padding: 0 18px; }
+.ios-brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.ios-brand-mark { width: 32px; height: 32px; border-radius: 10px; background: var(--brand-grad); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(207, 53, 27, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
+.ios-brand-name { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; color: var(--text); line-height: 1.2; }
+.ios-brand-sub { font-size: 12px; color: var(--text-3); margin-left: 2px; white-space: nowrap; }
+@media (max-width: 365px) { .ios-brand-sub { display: none; } }
+.ios-nav-action { min-height: 34px; padding: 0 12px; border-radius: var(--r-pill); background: var(--brand-soft); border: 1px solid var(--brand-soft-strong); color: var(--brand); font-size: 12.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; position: relative; white-space: nowrap; }
+.ios-nav-action::after { content: ''; position: absolute; inset: -5px -2px; border-radius: inherit; }
+.ios-nav-action:active { opacity: 0.7; }
+
 /* 页面骨架 */
 .page-body { padding: 0 18px calc(104px + var(--safe-bottom)); }
-.large-title-row { padding: calc(10px + var(--safe-top)) 2px 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.large-title-row { padding: 10px 2px 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .large-title { font-size: 32px; font-weight: 600; letter-spacing: -0.6px; line-height: 1.15; color: var(--text); text-wrap: balance; }
 .subtitle { font-size: 13px; line-height: 1.5; color: var(--text-2); margin-top: 5px; }
-@media (max-width: 599px) { .large-title-row { padding-top: calc(14px + var(--safe-top)); } }
+@media (max-width: 599px) { .large-title-row { padding-top: 14px; } }
 
 /* 卡片 */
 .card { background: var(--card-solid); border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: 16px; }

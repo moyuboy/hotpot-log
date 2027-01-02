@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Utensils, Sparkles, Star } from 'lucide-react';
 import type { HotpotRecord } from '../domain/types';
 import { SCENE_LABELS, brothColor, brothLabel, ingredientLabel } from '../domain/constants';
@@ -18,8 +18,8 @@ export function RecordCard({ record, photos, onClick, compact = false }: {
   return (
     <button type="button" className="card" onClick={onClick} style={{ width: '100%', textAlign: 'left', display: 'block', cursor: onClick ? 'pointer' : 'default', padding: 14 }}>
       <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-        <div style={{ width: 46, borderRadius: 12, background: 'var(--surface-muted)', color: 'var(--text-2)', padding: '7px 0 6px', textAlign: 'center', flexShrink: 0 }}>
-          <div className="num" style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.1, color: 'var(--text)' }}>{Number(record.date.slice(8, 10))}</div>
+        <div style={{ width: 46, borderRadius: 12, background: 'var(--brand-soft)', color: 'var(--brand)', padding: '7px 0 6px', textAlign: 'center', flexShrink: 0 }}>
+          <div className="num" style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.1, color: 'var(--brand)' }}>{Number(record.date.slice(8, 10))}</div>
           <div className="num" style={{ fontSize: 12, fontWeight: 500, marginTop: 2, lineHeight: 1.2 }}>{Number(record.date.slice(5, 7))}月</div>
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>

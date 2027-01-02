@@ -1,4 +1,5 @@
 import { Flame, Pencil, Crown, PartyPopper, ArrowRight } from 'lucide-react';
+import { HotpotIllustration } from '../components/Artwork';
 import { formatYuan } from '../domain/money';
 
 export function AnnualSummaryCard({ year, seasonMode, totalCount, totalCents, targetCount, remainingCount, completionRate, currentStreakWeeks, maxStreakWeeks, onEditGoal }: {
@@ -25,6 +26,9 @@ export function AnnualSummaryCard({ year, seasonMode, totalCount, totalCents, ta
 
   return (
     <section aria-label={year + ' 年年度火锅总览：已记录 ' + totalCount + ' 顿，累计花费 ' + formatYuan(totalCents)} data-testid="annual-summary-card" className="summary-card">
+      <div className="summary-art" aria-hidden="true">
+        <HotpotIllustration size={152} variant="yuanyang" />
+      </div>
       <div className="summary-inner">
         <div className="flex between" style={{ gap: 8, alignItems: 'flex-start' }}>
           <div className="summary-head">
@@ -39,7 +43,7 @@ export function AnnualSummaryCard({ year, seasonMode, totalCount, totalCents, ta
             className="chip chip-sm"
             aria-label={'设置 ' + year + ' 年可选目标与预算'}
             onClick={onEditGoal}
-            style={{ gap: 4, flexShrink: 0 }}
+            style={{ gap: 4, flexShrink: 0, background: 'var(--card-solid)', border: '1px solid var(--border)', color: 'var(--text)' }}
           >
             <Pencil size={12} /> {hasGoal ? '目标 / 预算' : '设个目标'}
           </button>

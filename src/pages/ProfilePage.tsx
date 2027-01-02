@@ -363,7 +363,7 @@ export function ProfilePage() {
       {/* 1. 个人年度小名片：中性卡片 + 细分隔线统计行 */}
       <div className="card profile-card">
         <div className="profile-head">
-          <div className="profile-avatar" aria-hidden="true"><HotpotIllustration size={42} variant="yuanyang" /></div>
+          <div className="profile-avatar" aria-hidden="true"><HotpotIllustration size={46} variant="yuanyang" /></div>
           <div style={{ minWidth: 0, flex: 1 }}>
             <div className="profile-name" style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
               火锅品鉴家 <BadgeCheck size={16} style={{ color: 'var(--brand)', flexShrink: 0 }} />
@@ -372,7 +372,7 @@ export function ProfilePage() {
           </div>
           <button
             type="button"
-            className="chip chip-sm"
+            className="chip chip-sm active"
             data-testid="profile-year-btn"
             onClick={() => setYearSheetOpen(true)}
             aria-label={'切换统计年份，当前 ' + year + ' 年'}
@@ -391,15 +391,15 @@ export function ProfilePage() {
             <div className="profile-stat-label">累计消费</div>
           </div>
           <div className="profile-stat">
-            <div className="profile-stat-value num">{unlockedBadgeCount}<span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-3)', marginLeft: 1 }}>/{BADGES.length}</span></div>
+            <div className="profile-stat-value num" style={{ color: 'var(--brand)' }}>{unlockedBadgeCount}<span style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-3)', marginLeft: 1 }}>/{BADGES.length}</span></div>
             <div className="profile-stat-label">已解锁徽章</div>
           </div>
         </div>
       </div>
 
       {/* 2. AI 识图助手设置入口：紧凑单行 */}
-      <button type="button" className="entry-row" data-testid="profile-ai-card" onClick={() => setAiSheetOpen(true)} aria-label="AI 识图助手设置" style={{ marginTop: 10 }}>
-        <span className="entry-icon" aria-hidden="true"><Sparkles size={18} /></span>
+      <button type="button" className="entry-row ai-entry" data-testid="profile-ai-card" onClick={() => setAiSheetOpen(true)} aria-label="AI 识图助手设置" style={{ marginTop: 10 }}>
+        <span className="entry-icon is-warm" aria-hidden="true"><Sparkles size={18} /></span>
         <span className="entry-main">
           <span className="entry-title" style={{ display: 'block' }}>AI 识图助手</span>
           <span className="entry-sub" style={{ display: 'block' }}>拍小票、锅底、一桌菜，自动填单</span>

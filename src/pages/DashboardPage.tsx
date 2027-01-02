@@ -35,14 +35,14 @@ function IconBubble({ children, size = 28 }: { children: ReactNode; size?: numbe
   );
 }
 
-function KpiCard({ icon, label, value, sub }: { icon: ReactNode; label: string; value: string; sub: string }) {
+function KpiCard({ icon, label, value, sub, tone = 'brand' }: { icon: ReactNode; label: string; value: string; sub: string; tone?: 'brand' | 'gold' | 'green' }) {
   return (
-    <div className="card" style={{ padding: '13px 14px 12px', marginTop: 0, display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0, boxShadow: 'none' }}>
+    <div className="card kpi-card" style={{ padding: '13px 11px 12px', marginTop: 0, display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0, boxShadow: 'none' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
-        <span style={{ color: 'var(--text-3)', display: 'inline-flex', flexShrink: 0 }}>{icon}</span>
+        <span className={'kpi-icon tone-' + tone} style={{ width: 26, height: 26, borderRadius: 8 }}>{icon}</span>
         <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</span>
       </div>
-      <div className="num" title={value} style={{ fontSize: 19, fontWeight: 600, color: 'var(--text)', letterSpacing: -0.3, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-num)' }}>{value}</div>
+      <div className="num" title={value} style={{ fontSize: 17, fontWeight: 600, color: 'var(--text)', letterSpacing: -0.3, lineHeight: 1.35, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: 'var(--font-num)', marginTop: 1 }}>{value}</div>
       <div style={{ fontSize: 12, color: 'var(--text-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{sub}</div>
     </div>
   );
@@ -204,7 +204,7 @@ export function DashboardPage() {
 
       {/* 空状态 Hero：首屏只留一个主操作 */}
       {showEmptyHero && (
-        <section className="card" aria-label="开始你的火锅手账" style={{ padding: '22px 18px 20px', marginBottom: 14, textAlign: 'center', overflow: 'hidden' }}>
+        <section className="card" aria-label="开始你的火锅手账" style={{ padding: '22px 18px 20px', marginBottom: 14, textAlign: 'center', overflow: 'hidden', backgroundImage: 'linear-gradient(180deg, rgba(242,184,75,0.17), rgba(226,62,34,0.05) 58%, transparent)' }}>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <HotpotIllustration size={104} variant="yuanyang" />
           </div>
@@ -256,9 +256,10 @@ export function DashboardPage() {
               onEditGoal={() => setGoalEditorOpen(true)}
             />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
-            <KpiCard icon={<ReceiptText size={14} />} label="顿均消费" value={formatYuan(stats.avgPerMealCents)} sub="平均每一顿" />
-            <KpiCard icon={<Users size={14} />} label="人均实付" value={formatYuan(stats.avgPerPersonCents)} sub="按人数平摊" />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, alignItems: 'stretch' }}>
+            <KpiCard icon={<Wallet size={14} />} label="累计消费" value={formatYuan(stats.totalCents)} sub={'全年 ' + stats.totalCount + ' 顿合计'} tone="brand" />
+            <KpiCard icon={<ReceiptText size={14} />} label="顿均消费" value={formatYuan(stats.avgPerMealCents)} sub="平均每一顿" tone="gold" />
+            <KpiCard icon={<Users size={14} />} label="人均实付" value={formatYuan(stats.avgPerPersonCents)} sub="按人数平摊" tone="green" />
           </div>
         </>
       )}

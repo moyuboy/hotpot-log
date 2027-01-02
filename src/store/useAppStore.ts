@@ -127,8 +127,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     root.dataset.theme = resolved;
     try { localStorage.setItem('hotpot-theme', t); } catch { /* 隐私模式忽略 */ }
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#14110E' : '#F7F3EC');
-    root.style.background = resolved === 'dark' ? '#14110E' : '#F7F3EC';
+    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#17120F' : '#FAF6F0');
+    root.style.background = resolved === 'dark' ? '#17120F' : '#FAF6F0';
   },
 
   setTab: (tab) => set({ activeTab: tab }),

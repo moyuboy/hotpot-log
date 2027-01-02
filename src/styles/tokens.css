@@ -20,11 +20,19 @@
   --amber-line: rgba(217, 154, 43, 0.30);
   --amber-ink: #8A5A00;
 
+  /* 温暖手账质感：年度总览 / 名片 / AI 卡与装饰 */
+  --hero-grad: linear-gradient(140deg, rgba(226, 62, 34, 0.14) 0%, rgba(242, 184, 75, 0.20) 46%, var(--card-solid) 100%);
+  --profile-grad: linear-gradient(150deg, var(--card-solid) 0%, var(--card-solid) 48%, rgba(226, 62, 34, 0.11) 100%);
+  --ai-grad: linear-gradient(135deg, rgba(226, 62, 34, 0.11) 0%, rgba(242, 184, 75, 0.11) 52%, var(--card-solid) 100%);
+  --kpi-grad: linear-gradient(165deg, var(--card-solid) 0%, var(--card-solid) 58%, rgba(242, 184, 75, 0.10) 100%);
+  --brand-grad: linear-gradient(145deg, #F25A3C, var(--brand-fill));
+  --page-glow: radial-gradient(110% 420px at 50% 0%, rgba(242, 184, 75, 0.12), transparent 68%);
+
   /* 表面与文字 */
-  --bg: #F7F3EC;
-  --bg-elevated: #FFFFFF;
-  --card: #FFFFFF;
-  --card-solid: #FFFFFF;
+  --bg: #FAF6F0;
+  --bg-elevated: #FFFDFA;
+  --card: #FFFDFA;
+  --card-solid: #FFFDFA;
   --surface-muted: #F1ECE4;
   --surface-muted-2: #E7DFD4;
   --text: #261A14;
@@ -32,7 +40,7 @@
   --text-3: #6F5F53;
   --border: rgba(110, 78, 55, 0.10);
   --border-strong: rgba(110, 78, 55, 0.18);
-  --glass-bg: rgba(247, 243, 236, 0.88);
+  --glass-bg: rgba(250, 246, 240, 0.88);
   --glass-border: rgba(255, 255, 255, 0.6);
   --overlay: rgba(20, 12, 8, 0.42);
   --toast-bg: rgba(33, 24, 18, 0.94);
@@ -52,9 +60,9 @@
   --spicy-4: #B93520;
 
   /* 阴影 */
-  --shadow-card: 0 1px 2px rgba(60, 35, 18, 0.035), 0 8px 24px rgba(60, 35, 18, 0.045);
+  --shadow-card: 0 4px 20px rgba(92, 52, 24, 0.06), 0 1px 3px rgba(92, 52, 24, 0.045);
   --shadow-float: 0 16px 48px rgba(40, 22, 10, 0.20);
-  --shadow-brand: 0 6px 18px rgba(207, 53, 27, 0.22);
+  --shadow-brand: 0 10px 24px rgba(226, 62, 34, 0.28);
 
   /* 圆角：全站仅 6 档角色 */
   --radius-xl: 24px;
@@ -105,18 +113,23 @@
   --amber-soft: rgba(232, 180, 79, 0.11);
   --amber-line: rgba(232, 180, 79, 0.24);
   --amber-ink: #F0C372;
-  --bg: #14110E;
-  --bg-elevated: #1F1915;
-  --card: #1F1915;
-  --card-solid: #1F1915;
-  --surface-muted: #29211B;
-  --surface-muted-2: #372C24;
+  --hero-grad: linear-gradient(140deg, rgba(255, 106, 77, 0.16) 0%, rgba(232, 180, 79, 0.10) 46%, var(--card-solid) 100%);
+  --profile-grad: linear-gradient(150deg, var(--card-solid) 0%, var(--card-solid) 48%, rgba(255, 106, 77, 0.12) 100%);
+  --ai-grad: linear-gradient(135deg, rgba(255, 106, 77, 0.12) 0%, rgba(232, 180, 79, 0.07) 52%, var(--card-solid) 100%);
+  --kpi-grad: linear-gradient(165deg, var(--card-solid) 0%, var(--card-solid) 58%, rgba(232, 180, 79, 0.06) 100%);
+  --page-glow: radial-gradient(110% 420px at 50% 0%, rgba(255, 106, 77, 0.07), transparent 68%);
+  --bg: #17120F;
+  --bg-elevated: #241C17;
+  --card: #241C17;
+  --card-solid: #241C17;
+  --surface-muted: #2D231C;
+  --surface-muted-2: #3A2D24;
   --text: #F5EDE4;
   --text-2: #BCAB9B;
   --text-3: #A9998B;
   --border: rgba(255, 220, 190, 0.08);
   --border-strong: rgba(255, 220, 190, 0.16);
-  --glass-bg: rgba(20, 17, 14, 0.90);
+  --glass-bg: rgba(23, 18, 15, 0.90);
   --glass-border: rgba(255, 255, 255, 0.08);
   --overlay: rgba(0, 0, 0, 0.58);
   --toast-bg: #F2E9DF;

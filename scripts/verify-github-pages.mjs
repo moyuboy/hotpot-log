@@ -70,8 +70,8 @@ await page.waitForSelector('[data-testid="fab-add"]', { timeout: 30000 });
 const bodyAfterReload = await page.textContent('body');
 const persisted = bodyAfterReload.includes('Pages线上火锅测试');
 const hasSummaryAfterRecord = await page.locator('[data-testid="annual-summary-card"]').isVisible().catch(() => false);
-const kpiTops = await page.evaluate(() => Array.from(document.querySelectorAll('.page-body .card')).filter(el => /顿均消费|人均实付/.test(el.textContent || '')).map(el => Math.round(el.getBoundingClientRect().top)));
-const kpiAligned = kpiTops.length === 2 && kpiTops[0] === kpiTops[1];
+const kpiTops = await page.evaluate(() => Array.from(document.querySelectorAll('.page-body .card')).filter(el => /累计消费|顿均消费|人均实付/.test(el.textContent || '') && el.getBoundingClientRect().height > 0).map(el => Math.round(el.getBoundingClientRect().top)));
+const kpiAligned = kpiTops.length === 3 && kpiTops.every(t => t === kpiTops[0]);
 
 // 在 GitHub Pages 上配置 Qwen Key（应默认关闭同源代理）
 await page.getByTestId('tab-profile').click();
