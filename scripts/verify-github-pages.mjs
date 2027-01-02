@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
-const BASE = process.env.BASE_URL || 'https://' + 'moyuboy.github.io/hotpot-log/';
+const BASE = process.env.BASE_URL || 'https://moyuboy.github.io/hotpot-log/';
 const ICON_PATH = path.join(repoRoot, 'public', 'icons', 'icon-192.png');
 const SCREENSHOT_DIR = path.join(repoRoot, 'screenshots');
 fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -59,7 +59,8 @@ try {
   const page = await context.newPage();
   page.on('pageerror', e => pageErrors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
-  page.on('request', r => { if (r.url().includes('/api/')) apiProxyCalls.push(r.url()); });
+  const siteOrigin = new URL(BASE).origin;
+  page.on('request', r => { try { const u = new URL(r.url()); if (u.origin === siteOrigin && u.pathname.startsWith('/api/')) apiProxyCalls.push(r.url()); } catch {} });
 
   // 浏览器直连 OpenRouter 的请求被拦截并返回 mock 结果；同时记录 URL、模型、鉴权头用于硬断言
   await page.route(AI_ENDPOINT, async route => {
